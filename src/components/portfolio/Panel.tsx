@@ -24,10 +24,12 @@ export function panelVariants(reduce: boolean) {
     closed: { opacity: 0, y: reduce ? 0 : 4, transition: out },
   };
   // The framed photo opens outward from its horizontal center line (clip-path), while the image settles from a slight zoom.
+  // Insets end slightly negative so the clip edge never lands on the 1px border: at fractional positions Chrome snaps
+  // that edge differently when the animation hands off from the compositor, shaving the border for a frame.
   const photoFrame: Variants = {
-    open: { clipPath: "inset(0% 0% 0% 0%)", opacity: 1, transition: fade },
+    open: { clipPath: "inset(-2% -2% -2% -2%)", opacity: 1, transition: fade },
     closed: {
-      clipPath: reduce ? "inset(0% 0% 0% 0%)" : "inset(50% 0% 50% 0%)",
+      clipPath: reduce ? "inset(-2% -2% -2% -2%)" : "inset(50% -2% 50% -2%)",
       opacity: reduce ? 0 : 1,
       transition: out,
     },
@@ -69,7 +71,7 @@ export function PanelContent({ row, reduce }: { row: Row; reduce: boolean }) {
         <motion.figure
           data-motion
           variants={v.photoFrame}
-          className="print-avoid m-0 aspect-[16/10] w-full max-w-[650px] overflow-hidden border border-foreground bg-background will-change-[clip-path] sm:aspect-[16/9]"
+          className="print-avoid relative m-0 aspect-[16/10] w-full max-w-[650px] overflow-hidden bg-background will-change-[clip-path] sm:aspect-[16/9]"
         >
           {/* Eager + sync decode: photos are preloaded (see preloadPhotos), so the first painted frame already has the image. */}
           <motion.img
@@ -82,6 +84,11 @@ export function PanelContent({ row, reduce }: { row: Row; reduce: boolean }) {
             decoding="sync"
             className="block h-full w-full object-cover will-change-transform"
             style={{ objectPosition: row.photo.position ?? "center" }}
+          />
+          {/* Border sits above the image so the zooming image's own layer can never paint over it. */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 border border-foreground"
           />
         </motion.figure>
       ) : (
