@@ -81,11 +81,6 @@ export function panelVariants(reduce: boolean) {
     open: { x: 0, y: 0, transition: { duration: reduce ? 0 : DUR.ui, ease: EASE, delay: liftAt } },
     closed: { x: reduce ? 0 : PRESS_OFFSET, y: reduce ? 0 : PRESS_OFFSET, transition: out },
   };
-  // Without the lift (photo cards), the base just fades in once the card has mostly revealed.
-  const pressBaseFade: Variants = {
-    open: { opacity: 1, transition: { ...fade, delay: reduce ? 0 : DUR.reveal * 0.6 } },
-    closed: { opacity: 0, transition: out },
-  };
   return {
     root: group(0.08, 0.06),
     pair: group(0),
@@ -105,7 +100,6 @@ export function panelVariants(reduce: boolean) {
     rule,
     pressBase,
     pressLift,
-    pressBaseFade,
   };
 }
 
@@ -129,18 +123,21 @@ function PressCard({
   v,
   className,
   lift = true,
+  baseVariants = v.pressBase,
   children,
 }: {
   v: ReturnType<typeof panelVariants>;
   className?: string;
-  /** Open flat and lift off the base as the panel opens. Off for photos, where the base just fades in. */
+  /** Open flat and lift off the base as the panel opens. Off for photos, whose base opens with the photo instead. */
   lift?: boolean;
+  /** Entrance for the base block; defaults to switching on as the lift starts. */
+  baseVariants?: Variants;
   children: React.ReactNode;
 }) {
   return (
     <div className={cn("group/press relative isolate mr-1.5", className)}>
       <motion.span
-        variants={lift ? v.pressBase : v.pressBaseFade}
+        variants={baseVariants}
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10 translate-x-1.5 translate-y-1.5 bg-foreground print:hidden"
       />
@@ -307,7 +304,7 @@ export function PanelContent({ row, reduce }: { row: Row; reduce: boolean }) {
         {row.summary}
       </motion.p>
       {row.photo ? (
-        <PressCard v={v} lift={false} className="max-w-[650px]">
+        <PressCard v={v} lift={false} baseVariants={v.photoFrame} className="max-w-[650px]">
         <motion.figure
           data-motion
           variants={v.photoFrame}
