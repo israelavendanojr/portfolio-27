@@ -5,14 +5,9 @@ import { labels } from "@/content";
 import { DUR, EASE, exit } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-const PRESS_EASE = "duration-350 ease-[cubic-bezier(0.37,0,0.63,1)] motion-reduce:transition-none";
-
-/** Card press timing: 200ms on the site's EASE curve, so the press feels like a button click. */
+/** Press timing for the cards and chips: 200ms on the site's EASE curve, so the press feels like a button click.
+ * Tailwind's translate-* sets the `translate` property, so that is what transitions. */
 const CARD_PRESS_EASE = "duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none";
-
-/** Hover lift with a hard bottom "bevel" shadow for the chips. Tailwind's translate-* sets the `translate` property,
- * so that is what transitions. Lives on a static inner span because framer-motion owns the li's transform. */
-const BEVEL_HOVER = `shadow-[0_0_0_0_var(--foreground)] transition-[translate,box-shadow] ${PRESS_EASE} hover:-translate-y-1 hover:shadow-[0_4px_0_0_var(--foreground)] motion-reduce:hover:translate-y-0`;
 
 /** Logo height (48px) + gap to the grid (16px): far enough down that the closed logo sits fully behind the grid. */
 const LOGO_TRAVEL = 64;
@@ -329,9 +324,18 @@ export function PanelContent({ row, reduce }: { row: Row; reduce: boolean }) {
             <motion.ul variants={v.chips} className="m-0 flex list-none flex-wrap gap-2 p-0">
               {row.chips.map((c) => (
                 <motion.li data-motion key={c} variants={v.chip} className="flex">
-                  {/* Hover lives on the inner span: framer-motion owns the li's inline transform for the entrance. */}
-                  <span className={cn("inline-block cursor-default rounded-full border border-foreground px-3 py-1.5 text-[13px]", BEVEL_HOVER)}>
-                    {c}
+                  {/* Same press as the cards, at 3px. Lives inside the li because framer-motion owns its transform;
+                      the base fades in with the li, so it needs no variant of its own. */}
+                  <span className="group/press relative isolate mr-0.75 mb-0.75 inline-block cursor-default">
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 -z-10 translate-x-0.75 translate-y-0.75 rounded-full bg-foreground print:hidden"
+                    />
+                    <span
+                      className={`block rounded-full border border-foreground bg-background px-3 py-1.5 text-[13px] transition-[translate] ${CARD_PRESS_EASE} group-hover/press:translate-x-0.75 group-hover/press:translate-y-0.75 motion-reduce:group-hover/press:translate-x-0 motion-reduce:group-hover/press:translate-y-0`}
+                    >
+                      {c}
+                    </span>
                   </span>
                 </motion.li>
               ))}
