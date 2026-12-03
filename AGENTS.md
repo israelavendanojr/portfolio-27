@@ -31,7 +31,7 @@ use the editor.
 
 ## Project rules
 - All site copy lives in `src/content.ts`; components never hard-code text. Why: owner edits copy without touching components.
-- Motion tokens (easing, durations) live in `src/lib/motion.ts`; animate only transform/opacity (accordion height excepted) and honour reduced motion. Why: consistent, calm motion.
+- Motion tokens (easing, durations) live in `src/lib/motion.ts`; animate only transform/opacity (accordion height and the photo clip-path reveal excepted) and honour reduced motion. Why: consistent, calm motion.
 - Accordion panels unmount when closed, so each row also renders a `hidden print:block` static copy for printing. Why: print expands every row.
 - robots.txt and sitemap.xml are server routes deriving the origin from the request. Why: no fixed domain yet.
 - `site.siteUrl` in content gates absolute canonical/og:image URLs. Why: share images need absolute URLs.

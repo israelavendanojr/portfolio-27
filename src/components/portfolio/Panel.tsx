@@ -23,12 +23,20 @@ export function panelVariants(reduce: boolean) {
     open: { opacity: 1, y: 0, transition: { duration: reduce ? 0.15 : DUR.ui, ease: EASE } },
     closed: { opacity: 0, y: reduce ? 0 : 4, transition: out },
   };
-  // The frame clips the image, so the slight scale-down reads as a mask reveal like the tiles.
-  const photo: Variants = {
-    open: { opacity: 1, scale: 1, y: 0, transition: fade },
-    closed: { opacity: 0, scale: reduce ? 1 : 1.04, y: reduce ? 0 : 12, transition: out },
+  // The framed photo opens outward from its horizontal center line (clip-path), while the image settles from a slight zoom.
+  const photoFrame: Variants = {
+    open: { clipPath: "inset(0% 0% 0% 0%)", opacity: 1, transition: fade },
+    closed: {
+      clipPath: reduce ? "inset(0% 0% 0% 0%)" : "inset(50% 0% 50% 0%)",
+      opacity: reduce ? 0 : 1,
+      transition: out,
+    },
   };
-  return { root: group(0.08, 0.06), tiles: group(0.05), chips: group(0.02, 0.1), item, mask, chip, photo };
+  const photo: Variants = {
+    open: { scale: 1, transition: fade },
+    closed: { scale: reduce ? 1 : 1.06, transition: out },
+  };
+  return { root: group(0.08, 0.06), tiles: group(0.05), chips: group(0.02, 0.1), item, mask, chip, photoFrame, photo };
 }
 
 export function PanelContent({ row, reduce }: { row: Row; reduce: boolean }) {
@@ -48,9 +56,12 @@ export function PanelContent({ row, reduce }: { row: Row; reduce: boolean }) {
         {row.summary}
       </motion.p>
       {row.photo ? (
-        <figure className="print-avoid m-0 aspect-[16/10] w-full max-w-[650px] overflow-hidden border border-foreground bg-foreground sm:aspect-[16/9]">
+        <motion.figure
+          data-motion
+          variants={v.photoFrame}
+          className="print-avoid m-0 aspect-[16/10] w-full max-w-[650px] overflow-hidden border border-foreground bg-foreground sm:aspect-[16/9]"
+        >
           <motion.img
-            data-motion
             variants={v.photo}
             src={row.photo.src}
             alt={row.photo.alt}
@@ -61,7 +72,7 @@ export function PanelContent({ row, reduce }: { row: Row; reduce: boolean }) {
             className="block h-full w-full object-cover"
             style={{ objectPosition: row.photo.position ?? "center" }}
           />
-        </figure>
+        </motion.figure>
       ) : (
         row.tiles && (
           <motion.ul
