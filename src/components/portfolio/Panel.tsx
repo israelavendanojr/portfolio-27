@@ -9,6 +9,9 @@ import { cn } from "@/lib/utils";
  * Tailwind's translate-* sets the `translate` property, so that is what transitions. */
 const CARD_PRESS_EASE = "duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none";
 
+/** How far a press card's base sits down-right of the card, in px (matches translate-*-1.5 below). */
+const PRESS_OFFSET = 6;
+
 /** Logo height (48px) + gap to the grid (16px): far enough down that the closed logo sits fully behind the grid. */
 const LOGO_TRAVEL = 64;
 
@@ -67,8 +70,19 @@ export function panelVariants(reduce: boolean) {
     open: { y: 0, opacity: 1, transition: reduce ? fade : { ...fade, staggerChildren: 0.05 } },
     closed: { y: reduce ? 0 : -16, opacity: reduce ? 0 : 1, transition: out },
   };
-  // The press card's solid base fades in once the card above it has mostly revealed, so it never shows on its own.
+  // Press cards open flat: the card reveals sitting on its base (shifted onto it, base hidden), then once the reveal
+  // has nearly settled the base switches on underneath and the card lifts up-left off it, so the bevel emerges.
+  const liftAt = reduce ? 0 : DUR.reveal * 0.85;
   const pressBase: Variants = {
+    open: { opacity: 1, transition: { duration: reduce ? 0.15 : 0, delay: liftAt } },
+    closed: { opacity: 0, transition: out },
+  };
+  const pressLift: Variants = {
+    open: { x: 0, y: 0, transition: { duration: reduce ? 0 : DUR.ui, ease: EASE, delay: liftAt } },
+    closed: { x: reduce ? 0 : PRESS_OFFSET, y: reduce ? 0 : PRESS_OFFSET, transition: out },
+  };
+  // Without the lift (photo cards), the base just fades in once the card has mostly revealed.
+  const pressBaseFade: Variants = {
     open: { opacity: 1, transition: { ...fade, delay: reduce ? 0 : DUR.reveal * 0.6 } },
     closed: { opacity: 0, transition: out },
   };
@@ -90,6 +104,8 @@ export function panelVariants(reduce: boolean) {
     photo,
     rule,
     pressBase,
+    pressLift,
+    pressBaseFade,
   };
 }
 
@@ -107,20 +123,34 @@ export function preloadPhotos(rows: Row[]) {
 
 /** Button-style press: a solid block sits fixed behind the card, offset down-right, and hovering slides the card onto
  * it. mr-1.5 reserves the 6px offset so the panel's overflow clip never cuts the block or the pressed card's edge.
- * Hover lives on the static outer div so the hit area never moves; framer-motion owns the card's own transform. */
-function PressCard({ v, className, children }: { v: ReturnType<typeof panelVariants>; className?: string; children: React.ReactNode }) {
+ * Hover lives on the static outer div so the hit area never moves. The entrance lift runs on framer's transform while
+ * the hover runs on CSS `translate`; the two are separate properties, so they compose instead of fighting. */
+function PressCard({
+  v,
+  className,
+  lift = true,
+  children,
+}: {
+  v: ReturnType<typeof panelVariants>;
+  className?: string;
+  /** Open flat and lift off the base as the panel opens. Off for photos, where the base just fades in. */
+  lift?: boolean;
+  children: React.ReactNode;
+}) {
   return (
     <div className={cn("group/press relative isolate mr-1.5", className)}>
       <motion.span
-        variants={v.pressBase}
+        variants={lift ? v.pressBase : v.pressBaseFade}
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10 translate-x-1.5 translate-y-1.5 bg-foreground print:hidden"
       />
-      <div
+      <motion.div
+        data-motion
+        {...(lift && { variants: v.pressLift })}
         className={`transition-[translate] ${CARD_PRESS_EASE} group-hover/press:translate-x-1.5 group-hover/press:translate-y-1.5 motion-reduce:group-hover/press:translate-x-0 motion-reduce:group-hover/press:translate-y-0`}
       >
         {children}
-      </div>
+      </motion.div>
     </div>
   );
 }
@@ -277,7 +307,7 @@ export function PanelContent({ row, reduce }: { row: Row; reduce: boolean }) {
         {row.summary}
       </motion.p>
       {row.photo ? (
-        <PressCard v={v} className="max-w-[650px]">
+        <PressCard v={v} lift={false} className="max-w-[650px]">
         <motion.figure
           data-motion
           variants={v.photoFrame}
