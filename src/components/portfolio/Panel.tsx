@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { motion, type Variants } from "framer-motion";
 import type { Publication, Row } from "@/content";
 import { labels } from "@/content";
@@ -51,10 +52,11 @@ export function panelVariants(reduce: boolean) {
     open: { y: 0, opacity: 1, transition: fade },
     closed: { y: reduce ? 0 : LOGO_TRAVEL, opacity: reduce ? 0 : 1, transition: out },
   };
-  // Once the logo has risen, the name slides out from behind its right edge (clipped by a mask) and sweeps right.
+  // Once the logo has risen, the name slides out from behind its right edge (clipped by a mask) and sweeps right;
+  // hovering the logo tucks it back behind. Driven by its own "shown"/"hidden" states, not the panel's open/closed.
   const wordSweep: Variants = {
-    open: { x: 0, opacity: 1, transition: { ...fade, delay: reduce ? 0 : DUR.reveal * 0.85 } },
-    closed: { x: reduce ? 0 : "-100%", opacity: reduce ? 0 : 1, transition: out },
+    shown: { x: 0, opacity: 1, transition: { duration: reduce ? 0.15 : DUR.reveal, ease: EASE } },
+    hidden: { x: reduce ? 0 : "-100%", opacity: reduce ? 0 : 1, transition: { duration: reduce ? 0.1 : exit(DUR.reveal), ease: EASE } },
   };
   const gridDrop: Variants = {
     open: { y: 0, opacity: 1, transition: reduce ? fade : { ...fade, staggerChildren: 0.05 } },
@@ -65,6 +67,8 @@ export function panelVariants(reduce: boolean) {
     pair: group(0),
     logoRise,
     wordSweep,
+    // Seconds after the logo starts rising before the name sweeps out: just before the rise fully settles.
+    wordDelay: reduce ? 0 : DUR.reveal * 0.75,
     gridDrop,
     tiles: group(0.05),
     chips: group(0.02, 0.1),
@@ -158,6 +162,10 @@ function PublicationCard({ pub, v }: { pub: Publication; v: ReturnType<typeof pa
 
 /** The four-tile grid. With a logo, the logo sits behind the opaque grid and rises out of it as the grid drops into place. */
 function TileGrid({ row, v }: { row: Row; v: ReturnType<typeof panelVariants> }) {
+  const [risen, setRisen] = useState(false);
+  const riseTimer = useRef<number>(undefined);
+  useEffect(() => () => window.clearTimeout(riseTimer.current), []);
+  const [hovered, setHovered] = useState(false);
   if (!row.tiles) return null;
   const grid = (
     <motion.ul
@@ -178,7 +186,15 @@ function TileGrid({ row, v }: { row: Row; v: ReturnType<typeof panelVariants> })
   if (!row.logo) return grid;
   return (
     <motion.div variants={v.pair} className="relative flex flex-col items-start gap-4">
-      <motion.div data-motion variants={v.logoRise} className="relative z-0 flex items-center will-change-transform">
+      <motion.div
+        data-motion
+        variants={v.logoRise}
+        onAnimationStart={(def) => {
+          if (def !== "open") return;
+          window.clearTimeout(riseTimer.current);
+          riseTimer.current = window.setTimeout(() => setRisen(true), v.wordDelay * 1000);
+        }}
+        className="relative z-0 flex items-center will-change-transform">
         <img
           src={row.logo.src}
           alt={row.logo.name ? "" : row.logo.alt}
@@ -186,6 +202,8 @@ function TileGrid({ row, v }: { row: Row; v: ReturnType<typeof panelVariants> })
           height={row.logo.height}
           loading="eager"
           decoding="sync"
+          onMouseEnter={() => setHovered(true)}
+          onMouseLeave={() => setHovered(false)}
           className="relative z-10 block h-12 w-12"
         />
         {row.logo.name && (
@@ -193,6 +211,8 @@ function TileGrid({ row, v }: { row: Row; v: ReturnType<typeof panelVariants> })
             <motion.span
               data-motion
               variants={v.wordSweep}
+              initial="hidden"
+              animate={risen && !hovered ? "shown" : "hidden"}
               className="block pl-3 font-display text-[26px] leading-none font-semibold tracking-[-0.025em] will-change-transform sm:text-[30px]"
             >
               {row.logo.name}
