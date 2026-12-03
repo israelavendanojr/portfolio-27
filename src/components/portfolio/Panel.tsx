@@ -1,0 +1,82 @@
+import { motion, type Variants } from "framer-motion";
+import type { Row } from "@/content";
+import { labels } from "@/content";
+import { DUR, EASE, exit } from "@/lib/motion";
+
+/** Builds the stagger variants. Every child shares the "open"/"closed" names so the parent drives them. */
+export function panelVariants(reduce: boolean) {
+  const fade = { duration: reduce ? 0.15 : DUR.reveal, ease: EASE };
+  const out = { duration: reduce ? 0.1 : exit(DUR.micro), ease: EASE };
+  const group = (stagger: number, delay = 0): Variants => ({
+    open: { transition: reduce ? {} : { staggerChildren: stagger, delayChildren: delay } },
+    closed: {},
+  });
+  const item: Variants = {
+    open: { opacity: 1, y: 0, transition: fade },
+    closed: { opacity: 0, y: reduce ? 0 : 8, transition: out },
+  };
+  const mask: Variants = {
+    open: { y: 0, opacity: 1, transition: fade },
+    closed: { y: reduce ? 0 : "100%", opacity: reduce ? 0 : 1, transition: out },
+  };
+  const chip: Variants = {
+    open: { opacity: 1, y: 0, transition: { duration: reduce ? 0.15 : DUR.ui, ease: EASE } },
+    closed: { opacity: 0, y: reduce ? 0 : 4, transition: out },
+  };
+  return { root: group(0.08, 0.06), tiles: group(0.05), chips: group(0.02, 0.1), item, mask, chip };
+}
+
+export function PanelContent({ row, reduce }: { row: Row; reduce: boolean }) {
+  const v = panelVariants(reduce);
+  return (
+    <motion.div variants={v.root} className="flex flex-col gap-7 pt-2 pb-9 sm:pl-16">
+      <motion.div data-motion variants={v.item} className="flex flex-wrap gap-x-6 gap-y-2 text-[13px] text-muted-foreground">
+        {row.meta.map((m) => (
+          <span key={m}>{m}</span>
+        ))}
+      </motion.div>
+      <motion.p
+        data-motion
+        variants={v.item}
+        className="m-0 max-w-[720px] font-display text-[22px] leading-[1.3] tracking-[-0.015em] sm:text-[26px]"
+      >
+        {row.summary}
+      </motion.p>
+      <motion.ul
+        variants={v.tiles}
+        className="print-avoid m-0 grid list-none grid-cols-2 gap-px border border-foreground bg-foreground p-0 md:grid-cols-4"
+      >
+        {row.tiles.map((t) => (
+          <li key={t.title} className="overflow-hidden bg-background p-5">
+            <motion.div data-motion variants={v.mask} className="flex flex-col gap-2">
+              <span className="font-display text-[22px] leading-none font-semibold tracking-[-0.025em] sm:text-[28px]">{t.title}</span>
+              <span className="text-[13px] leading-[1.45] text-secondary-ink">{t.caption}</span>
+            </motion.div>
+          </li>
+        ))}
+      </motion.ul>
+      <div className="flex flex-wrap gap-x-12 gap-y-6">
+        <motion.div data-motion variants={v.item} className="flex flex-[3_1_380px] flex-col gap-2.5">
+          <h4 className="m-0 text-xs font-semibold tracking-[0.08em] uppercase">{row.bodyHeading}</h4>
+          {row.body.map((p) => (
+            <p key={p.slice(0, 24)} className="m-0 max-w-[68ch] text-base leading-[1.65] text-body">
+              {p}
+            </p>
+          ))}
+        </motion.div>
+        {row.chips && (
+          <motion.div data-motion variants={v.item} className="flex flex-[2_1_240px] flex-col gap-2.5">
+            <h4 className="m-0 text-xs font-semibold tracking-[0.08em] uppercase">{labels.workingWith}</h4>
+            <motion.ul variants={v.chips} className="m-0 flex list-none flex-wrap gap-2 p-0">
+              {row.chips.map((c) => (
+                <motion.li data-motion key={c} variants={v.chip} className="rounded-full border border-foreground px-3 py-1.5 text-[13px]">
+                  {c}
+                </motion.li>
+              ))}
+            </motion.ul>
+          </motion.div>
+        )}
+      </div>
+    </motion.div>
+  );
+}
