@@ -5,13 +5,14 @@ import { labels } from "@/content";
 import { DUR, EASE, exit } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-/** Hover lift with a hard bottom "bevel" shadow, shared by the chips and the panel cards. Lives on static wrappers
- * because framer-motion owns the inline transform of the motion elements for the entrance. */
-const BEVEL_HOVER =
-  "shadow-[0_0_0_0_var(--foreground)] transition-[transform,box-shadow] duration-350 ease-[cubic-bezier(0.37,0,0.63,1)] hover:-translate-y-1 hover:shadow-[0_4px_0_0_var(--foreground)] motion-reduce:transition-none motion-reduce:hover:translate-y-0";
-/** Card version: lifts up-left and drops a diagonal offset shadow, so the larger surfaces read as raised, not flat. */
-const CARD_HOVER =
-  "shadow-[0_0_0_0_var(--foreground)] transition-[transform,box-shadow] duration-350 ease-[cubic-bezier(0.37,0,0.63,1)] hover:-translate-x-1 hover:-translate-y-1 hover:shadow-[6px_6px_0_0_var(--foreground)] motion-reduce:transition-none motion-reduce:hover:translate-x-0 motion-reduce:hover:translate-y-0";
+const PRESS_EASE = "duration-350 ease-[cubic-bezier(0.37,0,0.63,1)] motion-reduce:transition-none";
+
+/** Card press timing: 200ms on the site's EASE curve, so the press feels like a button click. */
+const CARD_PRESS_EASE = "duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none";
+
+/** Hover lift with a hard bottom "bevel" shadow for the chips. Tailwind's translate-* sets the `translate` property,
+ * so that is what transitions. Lives on a static inner span because framer-motion owns the li's transform. */
+const BEVEL_HOVER = `shadow-[0_0_0_0_var(--foreground)] transition-[translate,box-shadow] ${PRESS_EASE} hover:-translate-y-1 hover:shadow-[0_4px_0_0_var(--foreground)] motion-reduce:hover:translate-y-0`;
 
 /** Logo height (48px) + gap to the grid (16px): far enough down that the closed logo sits fully behind the grid. */
 const LOGO_TRAVEL = 64;
@@ -71,6 +72,11 @@ export function panelVariants(reduce: boolean) {
     open: { y: 0, opacity: 1, transition: reduce ? fade : { ...fade, staggerChildren: 0.05 } },
     closed: { y: reduce ? 0 : -16, opacity: reduce ? 0 : 1, transition: out },
   };
+  // The press card's solid base fades in once the card above it has mostly revealed, so it never shows on its own.
+  const pressBase: Variants = {
+    open: { opacity: 1, transition: { ...fade, delay: reduce ? 0 : DUR.reveal * 0.6 } },
+    closed: { opacity: 0, transition: out },
+  };
   return {
     root: group(0.08, 0.06),
     pair: group(0),
@@ -88,6 +94,7 @@ export function panelVariants(reduce: boolean) {
     photoFrame,
     photo,
     rule,
+    pressBase,
   };
 }
 
@@ -103,10 +110,29 @@ export function preloadPhotos(rows: Row[]) {
   }
 }
 
+/** Button-style press: a solid block sits fixed behind the card, offset down-right, and hovering slides the card onto
+ * it. Hover lives on the static outer div so the hit area never moves; framer-motion owns the card's own transform. */
+function PressCard({ v, className, children }: { v: ReturnType<typeof panelVariants>; className?: string; children: React.ReactNode }) {
+  return (
+    <div className={cn("group/press relative isolate", className)}>
+      <motion.span
+        variants={v.pressBase}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 translate-x-1.5 translate-y-1.5 bg-foreground print:hidden"
+      />
+      <div
+        className={`transition-[translate] ${CARD_PRESS_EASE} group-hover/press:translate-x-1.5 group-hover/press:translate-y-1.5 motion-reduce:group-hover/press:translate-x-0 motion-reduce:group-hover/press:translate-y-0`}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
 /** Citation card for a published paper: venue line, title (masked rise), drawn rule, authors, then the link. */
 function PublicationCard({ pub, v }: { pub: Publication; v: ReturnType<typeof panelVariants> }) {
   return (
-    <div className={cn("w-full max-w-[720px]", CARD_HOVER)}>
+    <PressCard v={v} className="w-full max-w-[720px]">
     <motion.article
       data-motion
       variants={v.card}
@@ -167,7 +193,7 @@ function PublicationCard({ pub, v }: { pub: Publication; v: ReturnType<typeof pa
         </a>
       </motion.div>
     </motion.article>
-    </div>
+    </PressCard>
   );
 }
 
@@ -179,7 +205,7 @@ function TileGrid({ row, v }: { row: Row; v: ReturnType<typeof panelVariants> })
   const [hovered, setHovered] = useState(false);
   if (!row.tiles) return null;
   const grid = (
-    <div className={cn("relative z-10", CARD_HOVER)}>
+    <PressCard v={v} className="z-10">
     <motion.ul
       data-motion={row.logo ? true : undefined}
       variants={row.logo ? v.gridDrop : v.tiles}
@@ -194,7 +220,7 @@ function TileGrid({ row, v }: { row: Row; v: ReturnType<typeof panelVariants> })
         </li>
       ))}
     </motion.ul>
-    </div>
+    </PressCard>
   );
   if (!row.logo) return grid;
   return (
@@ -255,7 +281,7 @@ export function PanelContent({ row, reduce }: { row: Row; reduce: boolean }) {
         {row.summary}
       </motion.p>
       {row.photo ? (
-        <div className={cn("w-full max-w-[650px]", CARD_HOVER)}>
+        <PressCard v={v} className="w-full max-w-[650px]">
         <motion.figure
           data-motion
           variants={v.photoFrame}
@@ -279,7 +305,7 @@ export function PanelContent({ row, reduce }: { row: Row; reduce: boolean }) {
             className="pointer-events-none absolute inset-0 border border-foreground"
           />
         </motion.figure>
-        </div>
+        </PressCard>
       ) : row.publication ? (
         <PublicationCard pub={row.publication} v={v} />
       ) : (
