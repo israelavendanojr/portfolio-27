@@ -30,3 +30,4 @@ coverage
 !.vscode/extensions.json
 .idea
 *.swp
+.playwright-mcp/page-2026-12-03T06-30-31-392Z.yml
