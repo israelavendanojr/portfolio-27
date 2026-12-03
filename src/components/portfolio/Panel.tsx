@@ -3,6 +3,15 @@ import { motion, type Variants } from "framer-motion";
 import type { Publication, Row } from "@/content";
 import { labels } from "@/content";
 import { DUR, EASE, exit } from "@/lib/motion";
+import { cn } from "@/lib/utils";
+
+/** Hover lift with a hard bottom "bevel" shadow, shared by the chips and the panel cards. Lives on static wrappers
+ * because framer-motion owns the inline transform of the motion elements for the entrance. */
+const BEVEL_HOVER =
+  "shadow-[0_0_0_0_var(--foreground)] transition-[transform,box-shadow] duration-350 ease-[cubic-bezier(0.37,0,0.63,1)] hover:-translate-y-1 hover:shadow-[0_4px_0_0_var(--foreground)] motion-reduce:transition-none motion-reduce:hover:translate-y-0";
+/** Card version: lifts up-left and drops a diagonal offset shadow, so the larger surfaces read as raised, not flat. */
+const CARD_HOVER =
+  "shadow-[0_0_0_0_var(--foreground)] transition-[transform,box-shadow] duration-350 ease-[cubic-bezier(0.37,0,0.63,1)] hover:-translate-x-1 hover:-translate-y-1 hover:shadow-[6px_6px_0_0_var(--foreground)] motion-reduce:transition-none motion-reduce:hover:translate-x-0 motion-reduce:hover:translate-y-0";
 
 /** Logo height (48px) + gap to the grid (16px): far enough down that the closed logo sits fully behind the grid. */
 const LOGO_TRAVEL = 64;
@@ -97,10 +106,11 @@ export function preloadPhotos(rows: Row[]) {
 /** Citation card for a published paper: venue line, title (masked rise), drawn rule, authors, then the link. */
 function PublicationCard({ pub, v }: { pub: Publication; v: ReturnType<typeof panelVariants> }) {
   return (
+    <div className={cn("w-full max-w-[720px]", CARD_HOVER)}>
     <motion.article
       data-motion
       variants={v.card}
-      className="print-avoid flex w-full max-w-[720px] flex-col gap-5 border border-foreground bg-background p-6 sm:p-8"
+      className="print-avoid flex w-full flex-col gap-5 border border-foreground bg-background p-6 sm:p-8"
     >
       <motion.div
         data-motion
@@ -157,6 +167,7 @@ function PublicationCard({ pub, v }: { pub: Publication; v: ReturnType<typeof pa
         </a>
       </motion.div>
     </motion.article>
+    </div>
   );
 }
 
@@ -168,10 +179,11 @@ function TileGrid({ row, v }: { row: Row; v: ReturnType<typeof panelVariants> })
   const [hovered, setHovered] = useState(false);
   if (!row.tiles) return null;
   const grid = (
+    <div className={cn("relative z-10", CARD_HOVER)}>
     <motion.ul
       data-motion={row.logo ? true : undefined}
       variants={row.logo ? v.gridDrop : v.tiles}
-      className="print-avoid relative z-10 m-0 grid list-none grid-cols-2 gap-px border border-foreground bg-foreground p-0 md:grid-cols-4"
+      className="print-avoid m-0 grid list-none grid-cols-2 gap-px border border-foreground bg-foreground p-0 md:grid-cols-4"
     >
       {row.tiles.map((t) => (
         <li key={t.title} className="overflow-hidden bg-background p-5">
@@ -182,6 +194,7 @@ function TileGrid({ row, v }: { row: Row; v: ReturnType<typeof panelVariants> })
         </li>
       ))}
     </motion.ul>
+    </div>
   );
   if (!row.logo) return grid;
   return (
@@ -242,10 +255,11 @@ export function PanelContent({ row, reduce }: { row: Row; reduce: boolean }) {
         {row.summary}
       </motion.p>
       {row.photo ? (
+        <div className={cn("w-full max-w-[650px]", CARD_HOVER)}>
         <motion.figure
           data-motion
           variants={v.photoFrame}
-          className="print-avoid relative m-0 aspect-[16/10] w-full max-w-[650px] overflow-hidden bg-background will-change-[clip-path] sm:aspect-[16/9]"
+          className="print-avoid relative m-0 aspect-[16/10] w-full overflow-hidden bg-background will-change-[clip-path] sm:aspect-[16/9]"
         >
           {/* Eager + sync decode: photos are preloaded (see preloadPhotos), so the first painted frame already has the image. */}
           <motion.img
@@ -265,6 +279,7 @@ export function PanelContent({ row, reduce }: { row: Row; reduce: boolean }) {
             className="pointer-events-none absolute inset-0 border border-foreground"
           />
         </motion.figure>
+        </div>
       ) : row.publication ? (
         <PublicationCard pub={row.publication} v={v} />
       ) : (
@@ -288,7 +303,7 @@ export function PanelContent({ row, reduce }: { row: Row; reduce: boolean }) {
               {row.chips.map((c) => (
                 <motion.li data-motion key={c} variants={v.chip} className="flex">
                   {/* Hover lives on the inner span: framer-motion owns the li's inline transform for the entrance. */}
-                  <span className="inline-block cursor-default rounded-full border border-foreground px-3 py-1.5 text-[13px] shadow-[0_0_0_0_var(--foreground)] transition-[transform,box-shadow] duration-350 ease-[cubic-bezier(0.37,0,0.63,1)] hover:-translate-y-1 hover:shadow-[0_4px_0_0_var(--foreground)] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+                  <span className={cn("inline-block cursor-default rounded-full border border-foreground px-3 py-1.5 text-[13px]", BEVEL_HOVER)}>
                     {c}
                   </span>
                 </motion.li>
