@@ -10,6 +10,18 @@ export type Tile = { title: string; caption: string };
 /** A panel photo. Shown in place of the tile grid. `position` is a CSS object-position for the crop. */
 export type Photo = { src: string; alt: string; width: number; height: number; position?: string };
 
+/** A published paper. Shown in place of the tile grid. `self` is highlighted in the author list. */
+export type Publication = {
+  venue: string;
+  kind: string;
+  title: string;
+  authors: string[];
+  self: string;
+  doi: string;
+  href: string;
+  linkLabel: string;
+};
+
 export type Row = {
   slug: string;
   number: string;
@@ -19,6 +31,7 @@ export type Row = {
   summary: string;
   tiles?: [Tile, Tile, Tile, Tile];
   photo?: Photo;
+  publication?: Publication;
   bodyHeading: "The role" | "The work";
   body: string[];
   chips?: string[];
@@ -61,6 +74,7 @@ export const labels = {
   resume: "Résumé",
   copyright: "© 2026 Israel Avendano Jr",
   backToTop: "Back to top",
+  doi: "DOI",
   notFoundTitle: "Not in the index.",
   notFoundLink: "Back to the index",
 };
@@ -160,16 +174,20 @@ export const rows: Row[] = [
     meta: ["Second author", "IEEE SMC 2026", "IEEE International Conference on Systems, Man, and Cybernetics"],
     summary:
       "A paper on detecting accident-prone driving scenarios from very few examples, using an approach modelled on human-error theory.",
-    tiles: [
-      { title: "Few-shot", caption: "Learning from very few examples" },
-      { title: "Safety", caption: "Catching risky scenarios before they happen" },
-      { title: "Human error", caption: "Grounded in how people make mistakes" },
-      { title: "Peer-reviewed", caption: "Published at IEEE SMC 2026" },
-    ],
+    publication: {
+      venue: "IEEE SMC 2026",
+      kind: "Conference paper",
+      title: "Learning from Mistakes Like Humans: a Safety Mechanism for Autonomous Driving Systems",
+      authors: ["Fuqun Huang", "Israel Avendano", "Daniel Venable", "Madisen Cordell", "Sophia Sloan", "Sam Bardsley"],
+      self: "Israel Avendano",
+      doi: "10.1109/SMC63593.2026.11788323",
+      href: "https://ieeexplore.ieee.org/abstract/document/11788323",
+      linkLabel: "Read on IEEE Xplore",
+    },
     bodyHeading: "The work",
     body: [
       "Dangerous driving moments are rare, which makes them hard to learn from. This paper looks at spotting them from only a handful of examples, borrowing ideas from research on why humans make errors.",
-      "It grew out of my work at Huang Lab, where I was second author. Read it here: [PAPER LINK].",
+      "It grew out of my work at Huang Lab, where I was second author.",
     ],
   },
   {

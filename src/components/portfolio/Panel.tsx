@@ -1,5 +1,5 @@
 import { motion, type Variants } from "framer-motion";
-import type { Row } from "@/content";
+import type { Publication, Row } from "@/content";
 import { labels } from "@/content";
 import { DUR, EASE, exit } from "@/lib/motion";
 
@@ -38,7 +38,23 @@ export function panelVariants(reduce: boolean) {
     open: { scale: 1, transition: fade },
     closed: { scale: reduce ? 1 : 1.06, transition: out },
   };
-  return { root: group(0.08, 0.06), tiles: group(0.05), chips: group(0.02, 0.1), item, mask, chip, photoFrame, photo };
+  // The publication card's hairline draws in from the left, like the index row rules.
+  const rule: Variants = {
+    open: { scaleX: 1, opacity: 1, transition: fade },
+    closed: { scaleX: reduce ? 1 : 0, opacity: reduce ? 0 : 1, transition: out },
+  };
+  return {
+    root: group(0.08, 0.06),
+    tiles: group(0.05),
+    chips: group(0.02, 0.1),
+    card: group(0.07, 0.04),
+    item,
+    mask,
+    chip,
+    photoFrame,
+    photo,
+    rule,
+  };
 }
 
 /** Downloads and decodes every panel photo ahead of time so opening a row never waits on the network or decoder. */
@@ -49,6 +65,72 @@ export function preloadPhotos(rows: Row[]) {
     img.src = r.photo.src;
     img.decode().catch(() => {});
   }
+}
+
+/** Citation card for a published paper: venue line, title (masked rise), drawn rule, authors, then the link. */
+function PublicationCard({ pub, v }: { pub: Publication; v: ReturnType<typeof panelVariants> }) {
+  return (
+    <motion.article
+      data-motion
+      variants={v.card}
+      className="print-avoid flex w-full max-w-[720px] flex-col gap-5 border border-foreground bg-background p-6 sm:p-8"
+    >
+      <motion.div
+        data-motion
+        variants={v.item}
+        className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-xs tracking-[0.08em] uppercase"
+      >
+        <span className="font-semibold">
+          {pub.venue} · {pub.kind}
+        </span>
+        <span className="text-[13px] tracking-normal text-muted-foreground normal-case">
+          {labels.doi} {pub.doi}
+        </span>
+      </motion.div>
+      <div className="overflow-hidden pb-1">
+        <motion.p
+          data-motion
+          variants={v.mask}
+          className="m-0 font-display text-[24px] leading-[1.15] font-semibold tracking-[-0.02em] text-balance sm:text-[32px]"
+        >
+          {pub.title}
+        </motion.p>
+      </div>
+      <motion.div data-motion variants={v.rule} aria-hidden="true" className="h-px origin-left bg-hairline" />
+      <motion.p data-motion variants={v.item} className="m-0 text-[15px] leading-[1.6] text-secondary-ink">
+        {pub.authors.map((a, i) => (
+          <span key={a}>
+            {a === pub.self ? <span className="font-medium text-foreground">{a}</span> : a}
+            {i < pub.authors.length - 1 && ", "}
+          </span>
+        ))}
+      </motion.p>
+      <motion.div data-motion variants={v.item}>
+        <a
+          href={pub.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group -ml-1 inline-flex min-h-11 items-center gap-1.5 px-1 text-[15px] font-medium underline decoration-hairline underline-offset-4 transition-colors duration-[160ms] hover:decoration-foreground"
+        >
+          {pub.linkLabel}
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            className="transition-transform duration-[280ms] ease-out-expo group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 motion-reduce:group-hover:translate-y-0 print:hidden"
+          >
+            <path d="M7 17 17 7M8 7h9v9" />
+          </svg>
+        </a>
+      </motion.div>
+    </motion.article>
+  );
 }
 
 export function PanelContent({ row, reduce }: { row: Row; reduce: boolean }) {
@@ -91,6 +173,8 @@ export function PanelContent({ row, reduce }: { row: Row; reduce: boolean }) {
             className="pointer-events-none absolute inset-0 border border-foreground"
           />
         </motion.figure>
+      ) : row.publication ? (
+        <PublicationCard pub={row.publication} v={v} />
       ) : (
         row.tiles && (
           <motion.ul
