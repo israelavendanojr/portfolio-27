@@ -206,8 +206,11 @@ export function PanelContent({ row, reduce }: { row: Row; reduce: boolean }) {
             <h4 className="m-0 text-xs font-semibold tracking-[0.08em] uppercase">{labels.workingWith}</h4>
             <motion.ul variants={v.chips} className="m-0 flex list-none flex-wrap gap-2 p-0">
               {row.chips.map((c) => (
-                <motion.li data-motion key={c} variants={v.chip} className="rounded-full border border-foreground px-3 py-1.5 text-[13px]">
-                  {c}
+                <motion.li data-motion key={c} variants={v.chip} className="flex">
+                  {/* Hover lives on the inner span: framer-motion owns the li's inline transform for the entrance. */}
+                  <span className="inline-block cursor-default rounded-full border border-foreground px-3 py-1.5 text-[13px] shadow-[0_0_0_0_var(--foreground)] transition-[transform,box-shadow] duration-350 ease-[cubic-bezier(0.37,0,0.63,1)] hover:-translate-y-1 hover:shadow-[0_4px_0_0_var(--foreground)] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+                    {c}
+                  </span>
                 </motion.li>
               ))}
             </motion.ul>
