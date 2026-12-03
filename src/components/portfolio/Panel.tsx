@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, type Variants } from "framer-motion";
-import type { Publication, Row } from "@/content";
+import type { Photo, Publication, Row } from "@/content";
 import { labels } from "@/content";
 import { DUR, EASE, exit } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -124,6 +124,7 @@ function PressCard({
   className,
   lift = true,
   baseVariants = v.pressBase,
+  style,
   children,
 }: {
   v: ReturnType<typeof panelVariants>;
@@ -132,10 +133,11 @@ function PressCard({
   lift?: boolean;
   /** Entrance for the base block; defaults to switching on as the lift starts. */
   baseVariants?: Variants;
+  style?: React.CSSProperties;
   children: React.ReactNode;
 }) {
   return (
-    <div className={cn("group/press relative isolate mr-1.5", className)}>
+    <div className={cn("group/press relative isolate mr-1.5", className)} style={style}>
       <motion.span
         variants={baseVariants}
         aria-hidden="true"
@@ -144,7 +146,7 @@ function PressCard({
       <motion.div
         data-motion
         {...(lift && { variants: v.pressLift })}
-        className={`transition-[translate] ${CARD_PRESS_EASE} group-hover/press:translate-x-1.5 group-hover/press:translate-y-1.5 motion-reduce:group-hover/press:translate-x-0 motion-reduce:group-hover/press:translate-y-0`}
+        className={`h-full transition-[translate] ${CARD_PRESS_EASE} group-hover/press:translate-x-1.5 group-hover/press:translate-y-1.5 motion-reduce:group-hover/press:translate-x-0 motion-reduce:group-hover/press:translate-y-0`}
       >
         {children}
       </motion.div>
@@ -220,24 +222,35 @@ function PublicationCard({ pub, v }: { pub: Publication; v: ReturnType<typeof pa
   );
 }
 
-/** The four-tile grid. With a logo, the logo sits behind the opaque grid and rises out of it as the grid drops into place. */
-function TileGrid({ row, v }: { row: Row; v: ReturnType<typeof panelVariants> }) {
+/** The four-tile grid. With a logo, the logo sits behind the opaque grid and rises out of it as the grid drops into place.
+ * `vertical` stacks the tiles into one column (from md up) that stretches to its parent's height, for beside a photo. */
+function TileGrid({ row, v, vertical = false }: { row: Row; v: ReturnType<typeof panelVariants>; vertical?: boolean }) {
   const [risen, setRisen] = useState(false);
   const riseTimer = useRef<number>(undefined);
   useEffect(() => () => window.clearTimeout(riseTimer.current), []);
   const [hovered, setHovered] = useState(false);
   if (!row.tiles) return null;
   const grid = (
-    <PressCard v={v} className="z-10">
+    <PressCard v={v} className={cn("z-10", vertical && "w-full md:w-[265px] md:shrink-0")}>
     <motion.ul
       data-motion={row.logo ? true : undefined}
       variants={row.logo ? v.gridDrop : v.tiles}
-      className="print-avoid m-0 grid list-none grid-cols-2 gap-px border border-foreground bg-foreground p-0 md:grid-cols-4"
+      className={cn(
+        "print-avoid m-0 grid list-none grid-cols-2 gap-px border border-foreground bg-foreground p-0",
+        vertical ? "md:h-full md:grid-cols-1 md:grid-rows-4" : "md:grid-cols-4",
+      )}
     >
       {row.tiles.map((t) => (
-        <li key={t.title} className="overflow-hidden bg-background p-5">
+        <li key={t.title} className={cn("overflow-hidden bg-background", vertical ? "flex flex-col justify-center p-4" : "p-5")}>
           <motion.div data-motion variants={v.mask} className="flex flex-col gap-2">
-            <span className="font-display text-[22px] leading-none font-semibold tracking-[-0.025em] sm:text-[28px]">{t.title}</span>
+            <span
+              className={cn(
+                "font-display text-[22px] leading-none font-semibold tracking-[-0.025em]",
+                vertical ? "md:text-[22px] sm:text-[24px]" : "sm:text-[28px]",
+              )}
+            >
+              {t.title}
+            </span>
             <span className="text-[13px] leading-[1.45] text-secondary-ink">{t.caption}</span>
           </motion.div>
         </li>
@@ -287,6 +300,44 @@ function TileGrid({ row, v }: { row: Row; v: ReturnType<typeof panelVariants> })
   );
 }
 
+/** The framed panel photo: opens outward from its center line on a press-card base. */
+function PhotoCard({ photo, v }: { photo: Photo; v: ReturnType<typeof panelVariants> }) {
+  return (
+    <PressCard
+      v={v}
+      lift={false}
+      baseVariants={v.photoFrame}
+      className="w-full max-w-[650px]"
+      style={photo.maxWidth ? { maxWidth: photo.maxWidth } : {}}
+    >
+    <motion.figure
+      data-motion
+      variants={v.photoFrame}
+      className="print-avoid relative m-0 aspect-[16/10] w-full overflow-hidden bg-background will-change-[clip-path] sm:aspect-[16/9]"
+      style={photo.aspect ? { aspectRatio: photo.aspect } : {}}
+    >
+      {/* Eager + sync decode: photos are preloaded (see preloadPhotos), so the first painted frame already has the image. */}
+      <motion.img
+        variants={v.photo}
+        src={photo.src}
+        alt={photo.alt}
+        width={photo.width}
+        height={photo.height}
+        loading="eager"
+        decoding="sync"
+        className="block h-full w-full object-cover will-change-transform"
+        style={{ objectPosition: photo.position ?? "center" }}
+      />
+      {/* Border sits above the image so the zooming image's own layer can never paint over it. */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 border border-foreground"
+      />
+    </motion.figure>
+    </PressCard>
+  );
+}
+
 export function PanelContent({ row, reduce }: { row: Row; reduce: boolean }) {
   const v = panelVariants(reduce);
   return (
@@ -303,32 +354,13 @@ export function PanelContent({ row, reduce }: { row: Row; reduce: boolean }) {
       >
         {row.summary}
       </motion.p>
-      {row.photo ? (
-        <PressCard v={v} lift={false} baseVariants={v.photoFrame} className="max-w-[650px]">
-        <motion.figure
-          data-motion
-          variants={v.photoFrame}
-          className="print-avoid relative m-0 aspect-[16/10] w-full overflow-hidden bg-background will-change-[clip-path] sm:aspect-[16/9]"
-        >
-          {/* Eager + sync decode: photos are preloaded (see preloadPhotos), so the first painted frame already has the image. */}
-          <motion.img
-            variants={v.photo}
-            src={row.photo.src}
-            alt={row.photo.alt}
-            width={row.photo.width}
-            height={row.photo.height}
-            loading="eager"
-            decoding="sync"
-            className="block h-full w-full object-cover will-change-transform"
-            style={{ objectPosition: row.photo.position ?? "center" }}
-          />
-          {/* Border sits above the image so the zooming image's own layer can never paint over it. */}
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 border border-foreground"
-          />
-        </motion.figure>
-        </PressCard>
+      {row.photo && row.tiles ? (
+        <motion.div variants={v.pair} className="flex flex-col gap-6 md:flex-row md:items-stretch">
+          <PhotoCard photo={row.photo} v={v} />
+          <TileGrid row={row} v={v} vertical />
+        </motion.div>
+      ) : row.photo ? (
+        <PhotoCard photo={row.photo} v={v} />
       ) : row.publication ? (
         <PublicationCard pub={row.publication} v={v} />
       ) : (

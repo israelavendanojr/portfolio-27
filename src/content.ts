@@ -5,11 +5,22 @@ import osuGeminiPhoto from "@/assets/awards/osu-gemini.jpg";
 import insforgeQoderPhoto from "@/assets/awards/insforge-qoder.jpg";
 import cvMetaPhoto from "@/assets/awards/cv-meta.jpg";
 import echomarkLogo from "@/assets/echomark-logo.webp";
+import graduationPhoto from "@/assets/wwu-graduation.jpg";
 
 export type Tile = { title: string; caption: string };
 
-/** A panel photo. Shown in place of the tile grid. `position` is a CSS object-position for the crop. */
-export type Photo = { src: string; alt: string; width: number; height: number; position?: string };
+/** A panel photo. Shown in place of the tile grid. `position` is a CSS object-position for the crop;
+ * `aspect` (e.g. "4/3") overrides the default 16:9 frame for photos that would lose too much to it;
+ * `maxWidth` (px) shrinks the frame below the default 650px, e.g. so a square photo isn't too tall. */
+export type Photo = {
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+  position?: string;
+  aspect?: string;
+  maxWidth?: number;
+};
 
 /** A small mark that rises from behind the tile grid when the panel opens; `name` then sweeps out from behind it. */
 export type Logo = { src: string; alt: string; width: number; height: number; name?: string };
@@ -33,6 +44,7 @@ export type Row = {
   date: string;
   meta: string[];
   summary: string;
+  /** Four tiles in a row. With a `photo` too, they stack into a vertical column beside the photo. */
   tiles?: [Tile, Tile, Tile, Tile];
   logo?: Logo;
   photo?: Photo;
@@ -117,11 +129,19 @@ export const rows: Row[] = [
     meta: ["Western Washington University", "2023 – 2026", "Bellingham, WA"],
     summary:
       "I studied computer science with a minor in mathematics — and spent as much time in labs and contests as in lectures.",
+    photo: {
+      src: graduationPhoto,
+      alt: "Israel in his graduation gown and leis, holding his Western Washington University diploma and a bouquet of flowers",
+      width: 990,
+      height: 990,
+      aspect: "1/1",
+      maxWidth: 400,
+    },
     tiles: [
-      { title: "Foundations", caption: "Algorithms, systems and how computers really work" },
-      { title: "Mathematics", caption: "A minor that sharpened how I reason" },
-      { title: "Research", caption: "Autonomous vehicles and robotics labs" },
-      { title: "Competition", caption: "ICPC contests and hackathons" },
+      { title: "Data Structures", caption: "The right shape for the data" },
+      { title: "Algorithms", caption: "Proofs to contest-speed code" },
+      { title: "System Design", caption: "How the pieces fit at scale" },
+      { title: "Machine Learning", caption: "Models, from the math up" },
     ],
     bodyHeading: "The work",
     body: [
