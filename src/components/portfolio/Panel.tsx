@@ -23,7 +23,12 @@ export function panelVariants(reduce: boolean) {
     open: { opacity: 1, y: 0, transition: { duration: reduce ? 0.15 : DUR.ui, ease: EASE } },
     closed: { opacity: 0, y: reduce ? 0 : 4, transition: out },
   };
-  return { root: group(0.08, 0.06), tiles: group(0.05), chips: group(0.02, 0.1), item, mask, chip };
+  // The frame clips the image, so the slight scale-down reads as a mask reveal like the tiles.
+  const photo: Variants = {
+    open: { opacity: 1, scale: 1, y: 0, transition: fade },
+    closed: { opacity: 0, scale: reduce ? 1 : 1.04, y: reduce ? 0 : 12, transition: out },
+  };
+  return { root: group(0.08, 0.06), tiles: group(0.05), chips: group(0.02, 0.1), item, mask, chip, photo };
 }
 
 export function PanelContent({ row, reduce }: { row: Row; reduce: boolean }) {
@@ -42,19 +47,38 @@ export function PanelContent({ row, reduce }: { row: Row; reduce: boolean }) {
       >
         {row.summary}
       </motion.p>
-      <motion.ul
-        variants={v.tiles}
-        className="print-avoid m-0 grid list-none grid-cols-2 gap-px border border-foreground bg-foreground p-0 md:grid-cols-4"
-      >
-        {row.tiles.map((t) => (
-          <li key={t.title} className="overflow-hidden bg-background p-5">
-            <motion.div data-motion variants={v.mask} className="flex flex-col gap-2">
-              <span className="font-display text-[22px] leading-none font-semibold tracking-[-0.025em] sm:text-[28px]">{t.title}</span>
-              <span className="text-[13px] leading-[1.45] text-secondary-ink">{t.caption}</span>
-            </motion.div>
-          </li>
-        ))}
-      </motion.ul>
+      {row.photo ? (
+        <figure className="print-avoid m-0 aspect-[16/10] w-full max-w-[650px] overflow-hidden border border-foreground bg-foreground sm:aspect-[16/9]">
+          <motion.img
+            data-motion
+            variants={v.photo}
+            src={row.photo.src}
+            alt={row.photo.alt}
+            width={row.photo.width}
+            height={row.photo.height}
+            loading="lazy"
+            decoding="async"
+            className="block h-full w-full object-cover"
+            style={{ objectPosition: row.photo.position ?? "center" }}
+          />
+        </figure>
+      ) : (
+        row.tiles && (
+          <motion.ul
+            variants={v.tiles}
+            className="print-avoid m-0 grid list-none grid-cols-2 gap-px border border-foreground bg-foreground p-0 md:grid-cols-4"
+          >
+            {row.tiles.map((t) => (
+              <li key={t.title} className="overflow-hidden bg-background p-5">
+                <motion.div data-motion variants={v.mask} className="flex flex-col gap-2">
+                  <span className="font-display text-[22px] leading-none font-semibold tracking-[-0.025em] sm:text-[28px]">{t.title}</span>
+                  <span className="text-[13px] leading-[1.45] text-secondary-ink">{t.caption}</span>
+                </motion.div>
+              </li>
+            ))}
+          </motion.ul>
+        )
+      )}
       <div className="flex flex-wrap gap-x-12 gap-y-6">
         <motion.div data-motion variants={v.item} className="flex flex-[3_1_380px] flex-col gap-2.5">
           <h4 className="m-0 text-xs font-semibold tracking-[0.08em] uppercase">{row.bodyHeading}</h4>

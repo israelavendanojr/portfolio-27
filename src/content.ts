@@ -1,6 +1,14 @@
 // All site copy lives here. Edit text freely; components read from this file.
 
+import icpcPhoto from "@/assets/awards/icpc.jpg";
+import osuGeminiPhoto from "@/assets/awards/osu-gemini.jpg";
+import insforgeQoderPhoto from "@/assets/awards/insforge-qoder.jpg";
+import cvMetaPhoto from "@/assets/awards/cv-meta.jpg";
+
 export type Tile = { title: string; caption: string };
+
+/** A panel photo. Shown in place of the tile grid. `position` is a CSS object-position for the crop. */
+export type Photo = { src: string; alt: string; width: number; height: number; position?: string };
 
 export type Row = {
   slug: string;
@@ -9,7 +17,8 @@ export type Row = {
   date: string;
   meta: string[];
   summary: string;
-  tiles: [Tile, Tile, Tile, Tile];
+  tiles?: [Tile, Tile, Tile, Tile];
+  photo?: Photo;
   bodyHeading: "The role" | "The work";
   body: string[];
   chips?: string[];
@@ -63,7 +72,7 @@ export const rows: Row[] = [
     slug: "echomark",
     number: "01",
     title: "Software Engineer, EchoMark",
-    date: "2026–",
+    date: "Present",
     meta: ["Software Engineer", "Jun 2026 – Present", "Bellevue, WA"],
     summary:
       "I help build EchoMark’s watermarking platform — making it faster, easier to integrate, and ready for the enterprises that depend on it.",
@@ -105,7 +114,7 @@ export const rows: Row[] = [
     slug: "huang-lab",
     number: "03",
     title: "Autonomous Vehicle Researcher, Huang Lab",
-    date: "2025–26",
+    date: "2025-26",
     meta: ["Researcher", "Sep 2025 – Jun 2026", "Bellingham, WA"],
     summary:
       "I researched how self-driving cars can learn from the moments a human takes over, so they can spot accident-prone situations early.",
@@ -171,12 +180,12 @@ export const rows: Row[] = [
     meta: ["International Collegiate Programming Contest", "Gold · Washington", "Bronze · Pacific Northwest"],
     summary:
       "Team-based algorithmic problem solving under time pressure — and medals at both the state and regional level.",
-    tiles: [
-      { title: "Algorithms", caption: "Hard problems, clean solutions" },
-      { title: "Teamwork", caption: "Three people, one keyboard" },
-      { title: "Speed", caption: "Thinking clearly against the clock" },
-      { title: "Gold + Bronze", caption: "Washington and Pacific Northwest" },
-    ],
+    photo: {
+      src: icpcPhoto,
+      alt: "ICPC competitors posing together in front of the giant W sculpture at UW Tacoma",
+      width: 1280,
+      height: 720,
+    },
     bodyHeading: "The work",
     body: [
       "ICPC is a team contest: a set of tough algorithmic problems, a strict time limit, and a shared computer. Winning comes down to reading problems carefully, splitting work well, and trusting each other.",
@@ -187,15 +196,16 @@ export const rows: Row[] = [
     slug: "verdict",
     number: "07",
     title: "2nd · OSU × Google Gemini Hackathon",
-    date: "2026",
+    date: "Award",
     meta: ["Hackathon · 2nd of 100+ teams", "May 2026", "Project: Verdict"],
     summary: "Verdict is a multimodal video generator that helps people tell stories about social issues.",
-    tiles: [
-      { title: "Multimodal", caption: "Text, images and video together" },
-      { title: "Social issues", caption: "Built to raise awareness" },
-      { title: "Mobile", caption: "A native app experience" },
-      { title: "2nd place", caption: "Out of 100+ teams" },
-    ],
+    photo: {
+      src: osuGeminiPhoto,
+      alt: "Our team on stage at BeaverHacks holding our prizes for second place",
+      width: 800,
+      height: 496,
+      position: "center 35%",
+    },
     bodyHeading: "The work",
     body: [
       "We wanted to make it easier to turn an important issue into a video people actually watch. Verdict takes an idea and generates a short multimodal video around it.",
@@ -207,15 +217,16 @@ export const rows: Row[] = [
     slug: "snag",
     number: "08",
     title: "2nd · Insforge × Qoder Hackathon",
-    date: "2026",
+    date: "Award",
     meta: ["Hackathon · 2nd of 30+ teams", "Mar 2026", "Project: Snag."],
     summary: "Snag. is an autonomous shopping agent that keeps an eye on prices so you don’t have to.",
-    tiles: [
-      { title: "Agents", caption: "Software that acts on your behalf" },
-      { title: "Price tracking", caption: "Watching prices for you" },
-      { title: "Mobile", caption: "Built as a native app" },
-      { title: "2nd place", caption: "Out of 30+ teams" },
-    ],
+    photo: {
+      src: insforgeQoderPhoto,
+      alt: "Our team holding the second-place trophy and medal at the Insforge × Qoder AI Agent Hackathon",
+      width: 2400,
+      height: 1350,
+      position: "center 30%",
+    },
     bodyHeading: "The work",
     body: [
       "Snag. takes the tedious part out of shopping: tell it what you want and it tracks prices on its own.",
@@ -227,15 +238,15 @@ export const rows: Row[] = [
     slug: "crowdvision",
     number: "09",
     title: "6th · Cerebral Valley × Meta Hackathon",
-    date: "2025",
+    date: "Award",
     meta: ["Hackathon · Top 6 of 300+ participants", "Jun 2025", "Project: CrowdVision"],
     summary: "CrowdVision is a crowd-safety platform built on LLaMA 4.",
-    tiles: [
-      { title: "Crowd safety", caption: "Helping keep large gatherings safe" },
-      { title: "Vision", caption: "Understanding what cameras see" },
-      { title: "LLaMA 4", caption: "Built on Meta’s model" },
-      { title: "Top 6", caption: "Out of 300+ participants" },
-    ],
+    photo: {
+      src: cvMetaPhoto,
+      alt: "Finalists at the Cerebral Valley × Meta hackathon holding their LLaMA figurines",
+      width: 800,
+      height: 450,
+    },
     bodyHeading: "The work",
     body: [
       "Crowds can turn dangerous quickly. CrowdVision explores how AI can help people watching over large gatherings stay ahead of problems.",
