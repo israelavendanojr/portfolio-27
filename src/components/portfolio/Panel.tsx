@@ -51,6 +51,11 @@ export function panelVariants(reduce: boolean) {
     open: { y: 0, opacity: 1, transition: fade },
     closed: { y: reduce ? 0 : LOGO_TRAVEL, opacity: reduce ? 0 : 1, transition: out },
   };
+  // Once the logo has risen, the name slides out from behind its right edge (clipped by a mask) and sweeps right.
+  const wordSweep: Variants = {
+    open: { x: 0, opacity: 1, transition: { ...fade, delay: reduce ? 0 : DUR.reveal * 0.85 } },
+    closed: { x: reduce ? 0 : "-100%", opacity: reduce ? 0 : 1, transition: out },
+  };
   const gridDrop: Variants = {
     open: { y: 0, opacity: 1, transition: reduce ? fade : { ...fade, staggerChildren: 0.05 } },
     closed: { y: reduce ? 0 : -16, opacity: reduce ? 0 : 1, transition: out },
@@ -59,6 +64,7 @@ export function panelVariants(reduce: boolean) {
     root: group(0.08, 0.06),
     pair: group(0),
     logoRise,
+    wordSweep,
     gridDrop,
     tiles: group(0.05),
     chips: group(0.02, 0.1),
@@ -172,17 +178,28 @@ function TileGrid({ row, v }: { row: Row; v: ReturnType<typeof panelVariants> })
   if (!row.logo) return grid;
   return (
     <motion.div variants={v.pair} className="relative flex flex-col items-start gap-4">
-      <motion.img
-        data-motion
-        variants={v.logoRise}
-        src={row.logo.src}
-        alt={row.logo.alt}
-        width={row.logo.width}
-        height={row.logo.height}
-        loading="eager"
-        decoding="sync"
-        className="relative z-0 block h-12 w-12 will-change-transform"
-      />
+      <motion.div data-motion variants={v.logoRise} className="relative z-0 flex items-center will-change-transform">
+        <img
+          src={row.logo.src}
+          alt={row.logo.name ? "" : row.logo.alt}
+          width={row.logo.width}
+          height={row.logo.height}
+          loading="eager"
+          decoding="sync"
+          className="relative z-10 block h-12 w-12"
+        />
+        {row.logo.name && (
+          <span className="block overflow-hidden py-1">
+            <motion.span
+              data-motion
+              variants={v.wordSweep}
+              className="block pl-3 font-display text-[26px] leading-none font-semibold tracking-[-0.025em] will-change-transform sm:text-[30px]"
+            >
+              {row.logo.name}
+            </motion.span>
+          </span>
+        )}
+      </motion.div>
       {grid}
     </motion.div>
   );
