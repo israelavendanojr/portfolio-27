@@ -111,10 +111,11 @@ export function preloadPhotos(rows: Row[]) {
 }
 
 /** Button-style press: a solid block sits fixed behind the card, offset down-right, and hovering slides the card onto
- * it. Hover lives on the static outer div so the hit area never moves; framer-motion owns the card's own transform. */
+ * it. mr-1.5 reserves the 6px offset so the panel's overflow clip never cuts the block or the pressed card's edge.
+ * Hover lives on the static outer div so the hit area never moves; framer-motion owns the card's own transform. */
 function PressCard({ v, className, children }: { v: ReturnType<typeof panelVariants>; className?: string; children: React.ReactNode }) {
   return (
-    <div className={cn("group/press relative isolate", className)}>
+    <div className={cn("group/press relative isolate mr-1.5", className)}>
       <motion.span
         variants={v.pressBase}
         aria-hidden="true"
@@ -132,7 +133,7 @@ function PressCard({ v, className, children }: { v: ReturnType<typeof panelVaria
 /** Citation card for a published paper: venue line, title (masked rise), drawn rule, authors, then the link. */
 function PublicationCard({ pub, v }: { pub: Publication; v: ReturnType<typeof panelVariants> }) {
   return (
-    <PressCard v={v} className="w-full max-w-[720px]">
+    <PressCard v={v} className="max-w-[720px]">
     <motion.article
       data-motion
       variants={v.card}
@@ -281,7 +282,7 @@ export function PanelContent({ row, reduce }: { row: Row; reduce: boolean }) {
         {row.summary}
       </motion.p>
       {row.photo ? (
-        <PressCard v={v} className="w-full max-w-[650px]">
+        <PressCard v={v} className="max-w-[650px]">
         <motion.figure
           data-motion
           variants={v.photoFrame}
