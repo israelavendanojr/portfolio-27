@@ -324,15 +324,15 @@ export function PanelContent({ row, reduce }: { row: Row; reduce: boolean }) {
             <motion.ul variants={v.chips} className="m-0 flex list-none flex-wrap gap-2 p-0">
               {row.chips.map((c) => (
                 <motion.li data-motion key={c} variants={v.chip} className="flex">
-                  {/* Same press as the cards, at 3px. Lives inside the li because framer-motion owns its transform;
-                      the base fades in with the li, so it needs no variant of its own. */}
-                  <span className="group/press relative isolate mr-0.75 mb-0.75 inline-block cursor-default">
+                  {/* The cards' press reversed: flat at rest, hovering lifts the chip 3px up-left off a solid base that
+                      stays put, revealing the bevel. Lives inside the li because framer-motion owns its transform. */}
+                  <span className="group/press relative isolate inline-block cursor-default">
                     <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 -z-10 translate-x-0.75 translate-y-0.75 rounded-full bg-foreground print:hidden"
+                      className="pointer-events-none absolute inset-0 -z-10 rounded-full bg-foreground print:hidden"
                     />
                     <span
-                      className={`block rounded-full border border-foreground bg-background px-3 py-1.5 text-[13px] transition-[translate] ${CARD_PRESS_EASE} group-hover/press:translate-x-0.75 group-hover/press:translate-y-0.75 motion-reduce:group-hover/press:translate-x-0 motion-reduce:group-hover/press:translate-y-0`}
+                      className={`block rounded-full border border-foreground bg-background px-3 py-1.5 text-[13px] transition-[translate] ${CARD_PRESS_EASE} group-hover/press:-translate-x-0.75 group-hover/press:-translate-y-0.75 motion-reduce:group-hover/press:translate-x-0 motion-reduce:group-hover/press:translate-y-0`}
                     >
                       {c}
                     </span>
