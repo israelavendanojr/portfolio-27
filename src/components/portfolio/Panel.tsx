@@ -3,6 +3,9 @@ import type { Publication, Row } from "@/content";
 import { labels } from "@/content";
 import { DUR, EASE, exit } from "@/lib/motion";
 
+/** Logo height (48px) + gap to the grid (16px): far enough down that the closed logo sits fully behind the grid. */
+const LOGO_TRAVEL = 64;
+
 /** Builds the stagger variants. Every child shares the "open"/"closed" names so the parent drives them. */
 export function panelVariants(reduce: boolean) {
   const fade = { duration: reduce ? 0.15 : DUR.reveal, ease: EASE };
@@ -43,8 +46,20 @@ export function panelVariants(reduce: boolean) {
     open: { scaleX: 1, opacity: 1, transition: fade },
     closed: { scaleX: reduce ? 1 : 0, opacity: reduce ? 0 : 1, transition: out },
   };
+  // The logo rises out from behind the tile grid while the grid settles down onto its line, both on the same beat.
+  const logoRise: Variants = {
+    open: { y: 0, opacity: 1, transition: fade },
+    closed: { y: reduce ? 0 : LOGO_TRAVEL, opacity: reduce ? 0 : 1, transition: out },
+  };
+  const gridDrop: Variants = {
+    open: { y: 0, opacity: 1, transition: reduce ? fade : { ...fade, staggerChildren: 0.05 } },
+    closed: { y: reduce ? 0 : -16, opacity: reduce ? 0 : 1, transition: out },
+  };
   return {
     root: group(0.08, 0.06),
+    pair: group(0),
+    logoRise,
+    gridDrop,
     tiles: group(0.05),
     chips: group(0.02, 0.1),
     card: group(0.07, 0.04),
@@ -60,10 +75,12 @@ export function panelVariants(reduce: boolean) {
 /** Downloads and decodes every panel photo ahead of time so opening a row never waits on the network or decoder. */
 export function preloadPhotos(rows: Row[]) {
   for (const r of rows) {
-    if (!r.photo) continue;
-    const img = new Image();
-    img.src = r.photo.src;
-    img.decode().catch(() => {});
+    for (const src of [r.photo?.src, r.logo?.src]) {
+      if (!src) continue;
+      const img = new Image();
+      img.src = src;
+      img.decode().catch(() => {});
+    }
   }
 }
 
@@ -133,6 +150,44 @@ function PublicationCard({ pub, v }: { pub: Publication; v: ReturnType<typeof pa
   );
 }
 
+/** The four-tile grid. With a logo, the logo sits behind the opaque grid and rises out of it as the grid drops into place. */
+function TileGrid({ row, v }: { row: Row; v: ReturnType<typeof panelVariants> }) {
+  if (!row.tiles) return null;
+  const grid = (
+    <motion.ul
+      data-motion={row.logo ? true : undefined}
+      variants={row.logo ? v.gridDrop : v.tiles}
+      className="print-avoid relative z-10 m-0 grid list-none grid-cols-2 gap-px border border-foreground bg-foreground p-0 md:grid-cols-4"
+    >
+      {row.tiles.map((t) => (
+        <li key={t.title} className="overflow-hidden bg-background p-5">
+          <motion.div data-motion variants={v.mask} className="flex flex-col gap-2">
+            <span className="font-display text-[22px] leading-none font-semibold tracking-[-0.025em] sm:text-[28px]">{t.title}</span>
+            <span className="text-[13px] leading-[1.45] text-secondary-ink">{t.caption}</span>
+          </motion.div>
+        </li>
+      ))}
+    </motion.ul>
+  );
+  if (!row.logo) return grid;
+  return (
+    <motion.div variants={v.pair} className="relative flex flex-col items-start gap-4">
+      <motion.img
+        data-motion
+        variants={v.logoRise}
+        src={row.logo.src}
+        alt={row.logo.alt}
+        width={row.logo.width}
+        height={row.logo.height}
+        loading="eager"
+        decoding="sync"
+        className="relative z-0 block h-12 w-12 will-change-transform"
+      />
+      {grid}
+    </motion.div>
+  );
+}
+
 export function PanelContent({ row, reduce }: { row: Row; reduce: boolean }) {
   const v = panelVariants(reduce);
   return (
@@ -177,19 +232,7 @@ export function PanelContent({ row, reduce }: { row: Row; reduce: boolean }) {
         <PublicationCard pub={row.publication} v={v} />
       ) : (
         row.tiles && (
-          <motion.ul
-            variants={v.tiles}
-            className="print-avoid m-0 grid list-none grid-cols-2 gap-px border border-foreground bg-foreground p-0 md:grid-cols-4"
-          >
-            {row.tiles.map((t) => (
-              <li key={t.title} className="overflow-hidden bg-background p-5">
-                <motion.div data-motion variants={v.mask} className="flex flex-col gap-2">
-                  <span className="font-display text-[22px] leading-none font-semibold tracking-[-0.025em] sm:text-[28px]">{t.title}</span>
-                  <span className="text-[13px] leading-[1.45] text-secondary-ink">{t.caption}</span>
-                </motion.div>
-              </li>
-            ))}
-          </motion.ul>
+          <TileGrid row={row} v={v} />
         )
       )}
       <div className="flex flex-wrap gap-x-12 gap-y-6">

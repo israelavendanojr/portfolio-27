@@ -4,11 +4,15 @@ import icpcPhoto from "@/assets/awards/icpc.jpg";
 import osuGeminiPhoto from "@/assets/awards/osu-gemini.jpg";
 import insforgeQoderPhoto from "@/assets/awards/insforge-qoder.jpg";
 import cvMetaPhoto from "@/assets/awards/cv-meta.jpg";
+import echomarkLogo from "@/assets/echomark-logo.webp";
 
 export type Tile = { title: string; caption: string };
 
 /** A panel photo. Shown in place of the tile grid. `position` is a CSS object-position for the crop. */
 export type Photo = { src: string; alt: string; width: number; height: number; position?: string };
+
+/** A small mark that rises from behind the tile grid when the panel opens. */
+export type Logo = { src: string; alt: string; width: number; height: number };
 
 /** A published paper. Shown in place of the tile grid. `self` is highlighted in the author list. */
 export type Publication = {
@@ -30,6 +34,7 @@ export type Row = {
   meta: string[];
   summary: string;
   tiles?: [Tile, Tile, Tile, Tile];
+  logo?: Logo;
   photo?: Photo;
   publication?: Publication;
   bodyHeading: "The role" | "The work";
@@ -96,6 +101,7 @@ export const rows: Row[] = [
       { title: "Performance", caption: "Leaner, faster, cheaper to run" },
       { title: "Security", caption: "A desktop client that’s hard to tamper with" },
     ],
+    logo: { src: echomarkLogo, alt: "EchoMark logo", width: 256, height: 256 },
     bodyHeading: "The role",
     body: [
       "My work spans backend and cloud. I design endpoints that customers integrate with directly, build the infrastructure we use to test the product at enterprise scale, and chase down whatever slows it down. On the client side, I make sure watermarking stays on and can’t be switched off.",
