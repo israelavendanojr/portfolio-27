@@ -39,6 +39,16 @@ export function panelVariants(reduce: boolean) {
   return { root: group(0.08, 0.06), tiles: group(0.05), chips: group(0.02, 0.1), item, mask, chip, photoFrame, photo };
 }
 
+/** Downloads and decodes every panel photo ahead of time so opening a row never waits on the network or decoder. */
+export function preloadPhotos(rows: Row[]) {
+  for (const r of rows) {
+    if (!r.photo) continue;
+    const img = new Image();
+    img.src = r.photo.src;
+    img.decode().catch(() => {});
+  }
+}
+
 export function PanelContent({ row, reduce }: { row: Row; reduce: boolean }) {
   const v = panelVariants(reduce);
   return (
@@ -59,17 +69,18 @@ export function PanelContent({ row, reduce }: { row: Row; reduce: boolean }) {
         <motion.figure
           data-motion
           variants={v.photoFrame}
-          className="print-avoid m-0 aspect-[16/10] w-full max-w-[650px] overflow-hidden border border-foreground bg-foreground sm:aspect-[16/9]"
+          className="print-avoid m-0 aspect-[16/10] w-full max-w-[650px] overflow-hidden border border-foreground bg-background will-change-[clip-path] sm:aspect-[16/9]"
         >
+          {/* Eager + sync decode: photos are preloaded (see preloadPhotos), so the first painted frame already has the image. */}
           <motion.img
             variants={v.photo}
             src={row.photo.src}
             alt={row.photo.alt}
             width={row.photo.width}
             height={row.photo.height}
-            loading="lazy"
-            decoding="async"
-            className="block h-full w-full object-cover"
+            loading="eager"
+            decoding="sync"
+            className="block h-full w-full object-cover will-change-transform"
             style={{ objectPosition: row.photo.position ?? "center" }}
           />
         </motion.figure>

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "re
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { labels, rows, type Row } from "@/content";
 import { DUR, EASE, exit } from "@/lib/motion";
-import { PanelContent } from "./Panel";
+import { PanelContent, preloadPhotos } from "./Panel";
 import { Section } from "./Section";
 
 const ROWS_DELAY = 1.1;
@@ -22,6 +22,17 @@ export function IndexList() {
   const [multi, setMulti] = useState(false);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const allOpen = open.length === rows.length;
+
+  // Warm the award photos once the page is idle so their reveal never starts on a blank frame.
+  useEffect(() => {
+    const run = () => preloadPhotos(rows);
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(run, { timeout: 2000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const t = setTimeout(run, 500);
+    return () => clearTimeout(t);
+  }, []);
 
   // Deep links: open the row named in the hash and bring it into view.
   useEffect(() => {
