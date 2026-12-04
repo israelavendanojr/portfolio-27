@@ -162,38 +162,39 @@
   .wave-word.wave-letter[data-lift="2"] { translate: 0 -0.008em; }
 }
 
-/* Hero tagline links: with a mouse they float under the tagline (no layout shift). The row clips at the tagline's
- * bottom edge, so each icon starts tucked up behind the text and drops onto the line below it with a small landing
- * bounce, 40ms after the one before, while the tagline is hovered or an icon has focus. Leaving, they slip back up
- * behind the text together, a little faster. Touch devices show them in flow. The padding-top bridges the gap so the
- * pointer can travel from the text to the icons without losing the hover; the bottom padding leaves room for the bounce
- * and the focus ring. */
+/* Hero tagline links. The row clips at the tagline's bottom edge, so an icon pushed up is tucked behind the text.
+ * Entrance: once the tagline has risen in (--links-delay, set in Hero.tsx), each icon drops from behind it onto the line
+ * with a small landing bounce, 40ms after the one before. With a mouse the row floats under the tagline (no layout
+ * shift), and hovering the tagline text tucks the icons back up; moving off drops them again. Hovering the icons
+ * themselves leaves them in place. Padding leaves room for the bounce and the focus ring; the negative margin lines
+ * the first glyph up with the tagline. */
+@keyframes tagline-drop {
+  from { translate: 0 calc(-100% - 0.75rem); }
+}
+.tagline-links { overflow: hidden; padding: 0.5rem 0.25rem 0.375rem; margin-left: -0.625rem; }
+.tagline-links a {
+  animation: tagline-drop 520ms cubic-bezier(0.34, 1.45, 0.64, 1) backwards;
+  animation-delay: calc(var(--links-delay, 0s) + var(--i, 0) * 40ms);
+}
 @media (hover: hover) {
-  .tagline-links {
-    position: absolute; top: 100%; left: -0.625rem;
-    padding: 0.5rem 0.25rem 0.375rem; overflow: hidden; pointer-events: none;
-  }
+  .tagline-links { position: absolute; top: 100%; left: 0; }
   .tagline-links a {
-    translate: 0 calc(-100% - 0.75rem);
-    transition: translate 170ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .tagline-group:hover .tagline-links,
-  .tagline-group:focus-within .tagline-links { pointer-events: auto; }
-  .tagline-group:hover .tagline-links a,
-  .tagline-group:focus-within .tagline-links a {
-    translate: 0 0;
     transition: translate 520ms cubic-bezier(0.34, 1.45, 0.64, 1), opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
     transition-delay: calc(var(--i, 0) * 40ms), 0ms;
   }
+  .tagline-text:hover + .tagline-links a {
+    translate: 0 calc(-100% - 0.75rem);
+    /* The drop played backwards: same duration, mirrored curve (a small lift before slipping up), last icon first. */
+    transition: translate 520ms cubic-bezier(0.36, 0, 0.66, -0.45), opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: calc((3 - var(--i, 0)) * 40ms), 0ms;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tagline-links a { animation: none; }
 }
 @media (hover: hover) and (prefers-reduced-motion: reduce) {
-  .tagline-links a,
-  .tagline-group:hover .tagline-links a,
-  .tagline-group:focus-within .tagline-links a { translate: none; transition: opacity 200ms linear; }
-  .tagline-links a { opacity: 0; }
-  .tagline-group:hover .tagline-links a,
-  .tagline-group:focus-within .tagline-links a { opacity: 0.6; }
-  .tagline-group .tagline-links a:is(:hover, :focus-visible) { opacity: 1; }
+  .tagline-links a { transition: opacity 200ms linear; }
+  .tagline-text:hover + .tagline-links a { translate: none; opacity: 0; transition: opacity 200ms linear; }
 }
 
 @media print {

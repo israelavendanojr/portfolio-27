@@ -1,4 +1,4 @@
-import { Fragment, useRef, type MouseEvent } from "react";
+import { Fragment, useRef, type CSSProperties, type MouseEvent } from "react";
 import { motion, useAnimate, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { rows, site } from "@/content";
 import { DEPTH, DUR, EASE } from "@/lib/motion";
@@ -15,6 +15,9 @@ const wordMask = "-mb-[0.12em] inline-block overflow-hidden pb-[0.12em] align-bo
 const TAGLINE_DELAY = 0.82;
 const TAGLINE_STAGGER = 0.03;
 const taglineWords = site.tagline.split(" ");
+
+/** The link icons start dropping in as the tagline's last word settles. */
+const LINKS_DELAY = TAGLINE_DELAY + (taglineWords.length - 1) * TAGLINE_STAGGER + DUR.reveal * 0.75;
 
 /** The role line fades in at 0.88s; its "@" pops in just after, echoing the name's dot. */
 const ROLE_AT_DELAY = 1.12;
@@ -123,9 +126,9 @@ export function Hero() {
         className="flex flex-wrap items-end justify-between gap-6"
       >
         {/* Each word rises through its own mask, a beat after the one before: the name's line rise, word by word. */}
-        {/* Hovering the tagline (or tabbing to an icon) reveals the link icons beneath it; see .tagline-links. */}
-        <div className="tagline-group relative">
-          <p className="m-0 max-w-[520px] text-xl leading-[1.45] font-medium">
+        {/* The link icons drop in under the tagline once it has risen; hovering the text tucks them away. See .tagline-links. */}
+        <div className="relative" style={{ "--links-delay": `${LINKS_DELAY}s` } as CSSProperties}>
+          <p className="tagline-text m-0 max-w-[520px] text-xl leading-[1.45] font-medium">
             {taglineWords.map((word, i) => (
               <Fragment key={i}>
                 <span className={wordMask}>
@@ -137,7 +140,7 @@ export function Hero() {
               </Fragment>
             ))}
           </p>
-          <SocialLinks className="tagline-links mt-3 -ml-1.5 [@media(hover:hover)]:m-0" />
+          <SocialLinks className="tagline-links" />
         </div>
         <motion.p
           data-motion
