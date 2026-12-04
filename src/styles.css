@@ -152,9 +152,15 @@
   display: inline-block;
   transition: translate 650ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-/* Finger-driven ripple: sideways drags stay with the text, vertical ones still scroll the page. Set on the pieces
- * because touch-action does not apply to the inline wrapper. */
-.wave-touch .wave-word { touch-action: pan-y; }
+/* Touch press-and-hold drives the ripple and the tagline grow (useTouchHover in Panel.tsx), so a long press there
+ * must not select text or open the callout. Touch-only, so desktop selection is untouched. */
+@media (hover: none) {
+  .wave-touch, .tagline-text { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+}
+/* Tagline word grow on touch, matching hover:scale-[1.035] (wordGrow in Hero.tsx). */
+@media (prefers-reduced-motion: no-preference) {
+  .tagline-word[data-grow] { scale: 1.035; }
+}
 @media (prefers-reduced-motion: no-preference) {
   .wave-word[data-lift="0"] { translate: 0 -4px; transition-duration: 260ms; }
   .wave-word[data-lift="1"] { translate: 0 -2px; transition-duration: 300ms; }

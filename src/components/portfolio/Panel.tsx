@@ -3,6 +3,7 @@ import { motion, type Variants } from "framer-motion";
 import type { Photo, Publication, Row } from "@/content";
 import { labels } from "@/content";
 import { DUR, EASE, SWEEP, exit } from "@/lib/motion";
+import { useTouchHover, useTouchSweep } from "@/hooks/use-touch-hover";
 import { cn } from "@/lib/utils";
 
 /** Press timing for the cards and chips: 200ms on the site's EASE curve, so the press feels like a button click.
@@ -407,19 +408,9 @@ function clearLifts(root: HTMLElement | null) {
 /** Splits a line into words (or letters) that ripple on hover (lift heights in `.wave-word`, styles.css).
  * Spaces stay plain text so wrapping and selection are unchanged.
  * `by="letter"` adds `.wave-letter`, whose lifts are in em so they scale with display type.
- * `touch` lets a finger dragging sideways across the text drive the ripple (vertical drags still scroll).
- * `sweepAt` (seconds) runs one ripple across the text on touch-only devices, which never see the hover. */
-export function HoverWords({
-  text,
-  by = "word",
-  touch = false,
-  sweepAt,
-}: {
-  text: string;
-  by?: "word" | "letter";
-  touch?: boolean;
-  sweepAt?: number;
-}) {
+ * On touch, press-and-hold drives the ripple like the cursor does (useTouchHover), and `sweepAt` (seconds after the
+ * text comes into view) runs one ripple across it on touch-only devices. */
+export function HoverWords({ text, by = "word", sweepAt }: { text: string; by?: "word" | "letter"; sweepAt?: number }) {
   const words = text.split(" ");
   const ref = useRef<HTMLSpanElement>(null);
 
@@ -435,22 +426,6 @@ export function HoverWords({
     };
   }, [by, text]);
 
-  // Touch sweep: the lift centre walks from just before the first piece to just past the last, one piece per step.
-  useEffect(() => {
-    const root = ref.current;
-    if (sweepAt === undefined || !root) return;
-    if (!window.matchMedia("(hover: none) and (prefers-reduced-motion: no-preference)").matches) return;
-    const last = root.querySelectorAll(".wave-word").length - 1 + WAVE_REACH;
-    let at = -WAVE_REACH;
-    const step = () => {
-      if (at > last) return clearLifts(root);
-      liftAround(root, at++);
-      timer = window.setTimeout(step, SWEEP.step * 1000);
-    };
-    let timer = window.setTimeout(step, sweepAt * 1000);
-    return () => window.clearTimeout(timer);
-  }, [sweepAt, text]);
-
   const clear = () => clearLifts(ref.current);
 
   /** Lifts around the piece `el` belongs to; clears when `el` is outside this text. */
@@ -462,23 +437,27 @@ export function HoverWords({
     liftAround(root, Array.from(root.querySelectorAll(".wave-word")).indexOf(target));
   };
 
+  const { handlers, touching } = useTouchHover(ref, liftAt, clear);
+
+  // The lift centre walks from just before the first piece to just past the last; a finger on the text stops it.
+  useTouchSweep(ref, sweepAt, by === "letter" ? SWEEP.step : SWEEP.wordStep, (i) => {
+    const root = ref.current;
+    if (!root || touching()) return false;
+    const at = i - WAVE_REACH;
+    if (at > root.querySelectorAll(".wave-word").length - 1 + WAVE_REACH) {
+      clear();
+      return false;
+    }
+    liftAround(root, at);
+    return true;
+  });
+
   const onPointerOver = (e: PointerEvent<HTMLSpanElement>) => {
     if (e.pointerType === "mouse") liftAt(e.target as Element);
   };
 
-  // A touch pointer stays captured by the piece it landed on, so find the piece under the finger by position.
-  const onFinger = (e: PointerEvent<HTMLSpanElement>) => {
-    if (e.pointerType !== "mouse") liftAt(document.elementFromPoint(e.clientX, e.clientY));
-  };
-  const onFingerUp = (e: PointerEvent<HTMLSpanElement>) => {
-    if (e.pointerType !== "mouse") clear();
-  };
-  const fingerHandlers = touch
-    ? { onPointerDown: onFinger, onPointerMove: onFinger, onPointerUp: onFingerUp, onPointerCancel: onFingerUp }
-    : {};
-
   return (
-    <span ref={ref} className={touch ? "wave-touch" : undefined} onPointerOver={onPointerOver} onPointerLeave={clear} {...fingerHandlers}>
+    <span ref={ref} className="wave-touch" onPointerOver={onPointerOver} onPointerLeave={clear} {...handlers}>
       {words.map((word, i) => (
         <Fragment key={i}>
           {by === "letter" ? (
@@ -514,7 +493,7 @@ export function PanelContent({ row, reduce }: { row: Row; reduce: boolean }) {
         variants={v.item}
         className="m-0 max-w-[720px] font-display text-[22px] leading-[1.3] tracking-[-0.015em] sm:text-[26px]"
       >
-        <HoverWords text={row.summary} />
+        <HoverWords text={row.summary} sweepAt={SWEEP.summary} />
       </motion.p>
       {row.photo && row.tiles ? (
         <motion.div variants={v.pair} className="flex flex-col gap-6 md:flex-row md:items-stretch">
