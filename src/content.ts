@@ -66,7 +66,8 @@ export const site = {
   topbarLeft: "Israel Avendano Jr — Portfolio ’26",
   status: "Open to connect · Bellevue, WA",
   tagline: "Passionate about making interdisciplinary software that helps real people.",
-  role: { before: "SWE", at: "@", after: "EchoMark" },
+  /** `slug` is the Index row the role line links to (it opens that row and borrows its logo). */
+  role: { before: "SWE", at: "@", after: "EchoMark", slug: "echomark" },
   email: "israelavendanojr@gmail.com",
   linkedin: "https://linkedin.com/in/israelavendanojr",
   github: "https://github.com/israelavendanojr",

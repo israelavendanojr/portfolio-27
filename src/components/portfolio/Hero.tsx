@@ -1,6 +1,24 @@
+import type { MouseEvent } from "react";
 import { motion, useAnimate, useReducedMotion } from "framer-motion";
-import { site } from "@/content";
+import { rows, site } from "@/content";
 import { DUR, EASE } from "@/lib/motion";
+
+/** The role line fades in at 0.88s; its "@" pops in just after, echoing the name's dot. */
+const ROLE_AT_DELAY = 1.12;
+
+/** Shared by the "@" and the logo: both sit in one grid cell and roll vertically on hover (CSS translate). They travel 1.5em, a full line, so the hidden one clears the cell. */
+const slot =
+  "col-start-1 row-start-1 block transition-[translate,opacity] duration-[280ms] ease-out-expo motion-reduce:translate-y-0! motion-reduce:transition-none";
+
+const roleLogo = rows.find((r) => r.slug === site.role.slug)?.logo;
+
+/** Opens the role's Index row through IndexList's hash handler. A plain link wouldn't fire `hashchange` when the URL
+ * already ends in that hash (e.g. the row was opened then closed), so set it without a history entry and announce it. */
+function openRole(e: MouseEvent<HTMLAnchorElement>) {
+  e.preventDefault();
+  window.history.replaceState(window.history.state, "", `#${site.role.slug}`);
+  window.dispatchEvent(new HashChangeEvent("hashchange"));
+}
 
 export function Hero() {
   const reduce = !!useReducedMotion();
@@ -63,7 +81,41 @@ export function Hero() {
       >
         <p className="m-0 max-w-[520px] text-xl leading-[1.45] font-medium">{site.tagline}</p>
         <p className="m-0 font-display text-[28px] font-medium tracking-[-0.02em]">
-          {site.role.before} <span className="text-brand">{site.role.at}</span> {site.role.after}
+          {/* Links to the role's Index row. Hover/focus: the "@" rolls up out of its slot as the company logo rolls in,
+              and a brand underline draws under the company name. */}
+          <a href={`#${site.role.slug}`} onClick={openRole} className="group/role text-foreground no-underline">
+            {site.role.before}{" "}
+            <motion.span
+              data-motion
+              className="inline-block origin-bottom"
+              initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.3 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: reduce ? 0.2 : DUR.ui, ease: EASE, delay: reduce ? 0 : ROLE_AT_DELAY }}
+            >
+              <span className="inline-grid place-items-center overflow-hidden align-bottom text-brand">
+                <span className={`${slot} group-hover/role:-translate-y-[1.5em] group-focus-visible/role:-translate-y-[1.5em] motion-reduce:group-hover/role:opacity-0 motion-reduce:group-focus-visible/role:opacity-0`}>
+                  {site.role.at}
+                </span>
+                {roleLogo && (
+                  <img
+                    src={roleLogo.src}
+                    alt=""
+                    aria-hidden="true"
+                    width={roleLogo.width}
+                    height={roleLogo.height}
+                    className={`${slot} size-[0.8em] translate-y-[1.5em] group-hover/role:translate-y-0 group-focus-visible/role:translate-y-0 motion-reduce:opacity-0 motion-reduce:group-hover/role:opacity-100 motion-reduce:group-focus-visible/role:opacity-100`}
+                  />
+                )}
+              </span>
+            </motion.span>{" "}
+            <span className="relative inline-block">
+              {site.role.after}
+              <span
+                aria-hidden="true"
+                className="absolute inset-x-0 bottom-0.5 h-0.5 origin-left scale-x-0 bg-brand transition-[scale] duration-[280ms] ease-out-expo group-hover/role:scale-x-100 group-focus-visible/role:scale-x-100 motion-reduce:transition-none"
+              />
+            </span>
+          </a>
         </p>
       </motion.div>
     </section>
