@@ -11,7 +11,8 @@ export type Tile = { title: string; caption: string };
 
 /** A panel photo. Shown in place of the tile grid. `position` is a CSS object-position for the crop;
  * `aspect` (e.g. "4/3") overrides the default 16:9 frame for photos that would lose too much to it;
- * `maxWidth` (px) shrinks the frame below the default 650px, e.g. so a square photo isn't too tall. */
+ * `maxWidth` (px) shrinks the frame below the default 650px, e.g. so a square photo isn't too tall;
+ * `radius` is a CSS border-radius that rounds the frame (e.g. "22%" for a soft rounded square). */
 export type Photo = {
   src: string;
   alt: string;
@@ -20,6 +21,7 @@ export type Photo = {
   position?: string;
   aspect?: string;
   maxWidth?: number;
+  radius?: string;
 };
 
 /** A small mark that rises from behind the tile grid when the panel opens; `name` then sweeps out from behind it. */
@@ -96,7 +98,7 @@ export const labels = {
   notFoundLink: "Back to the index",
 };
 
-export const stack = ["TypeScript", "Python", "C++", "React", "Express.js", "FastAPI", "AWS", "ROS2", "PyTorch", "LLMs"];
+export const stack = ["TypeScript", "Python", "C++", "C#", "React", "Express.js", ".NET", "FastAPI", "AWS", "ROS2", "PyTorch", "LLMs"];
 
 export const rows: Row[] = [
   {
@@ -134,8 +136,10 @@ export const rows: Row[] = [
       alt: "Israel in his graduation gown and leis, holding his Western Washington University diploma and a bouquet of flowers",
       width: 990,
       height: 990,
-      aspect: "1/1",
-      maxWidth: 400,
+      aspect: "9/10",
+      position: "80% center",
+      maxWidth: 380,
+      radius: "22%",
     },
     tiles: [
       { title: "Data Structures", caption: "The right shape for the data" },

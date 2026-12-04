@@ -124,6 +124,7 @@ function PressCard({
   className,
   lift = true,
   baseVariants = v.pressBase,
+  baseRadius,
   style,
   children,
 }: {
@@ -133,6 +134,8 @@ function PressCard({
   lift?: boolean;
   /** Entrance for the base block; defaults to switching on as the lift starts. */
   baseVariants?: Variants;
+  /** Corner radius for the base block, to match a rounded card. */
+  baseRadius?: string | undefined;
   style?: React.CSSProperties;
   children: React.ReactNode;
 }) {
@@ -142,6 +145,7 @@ function PressCard({
         variants={baseVariants}
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10 translate-x-1.5 translate-y-1.5 bg-foreground print:hidden"
+        style={baseRadius ? { borderRadius: baseRadius } : {}}
       />
       <motion.div
         data-motion
@@ -302,11 +306,13 @@ function TileGrid({ row, v, vertical = false }: { row: Row; v: ReturnType<typeof
 
 /** The framed panel photo: opens outward from its center line on a press-card base. */
 function PhotoCard({ photo, v }: { photo: Photo; v: ReturnType<typeof panelVariants> }) {
+  const round = photo.radius ? { borderRadius: photo.radius } : {};
   return (
     <PressCard
       v={v}
       lift={false}
       baseVariants={v.photoFrame}
+      baseRadius={photo.radius}
       className="w-full max-w-[650px]"
       style={photo.maxWidth ? { maxWidth: photo.maxWidth } : {}}
     >
@@ -314,7 +320,7 @@ function PhotoCard({ photo, v }: { photo: Photo; v: ReturnType<typeof panelVaria
       data-motion
       variants={v.photoFrame}
       className="print-avoid relative m-0 aspect-[16/10] w-full overflow-hidden bg-background will-change-[clip-path] sm:aspect-[16/9]"
-      style={photo.aspect ? { aspectRatio: photo.aspect } : {}}
+      style={{ ...round, ...(photo.aspect ? { aspectRatio: photo.aspect } : {}) }}
     >
       {/* Eager + sync decode: photos are preloaded (see preloadPhotos), so the first painted frame already has the image. */}
       <motion.img
@@ -332,6 +338,7 @@ function PhotoCard({ photo, v }: { photo: Photo; v: ReturnType<typeof panelVaria
       <span
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 border border-foreground"
+        style={round}
       />
     </motion.figure>
     </PressCard>
