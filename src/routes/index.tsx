@@ -53,7 +53,8 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   return (
-    <div id="top" className="min-h-screen bg-background text-foreground">
+    // No-op touchstart: iOS Safari only applies :active (the tap press states) when a touch listener exists.
+    <div id="top" className="min-h-screen bg-background text-foreground" onTouchStart={() => {}}>
       <a
         href="#main"
         className="sr-only z-50 rounded-[4px] bg-foreground px-4 py-3 text-sm font-medium text-background focus:not-sr-only focus:fixed focus:top-3 focus:left-3"

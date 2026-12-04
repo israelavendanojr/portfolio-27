@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { labels, rows, type Row } from "@/content";
-import { DUR, EASE, exit } from "@/lib/motion";
+import { CASCADE, DUR, EASE, exit } from "@/lib/motion";
 import { PanelContent, preloadPhotos } from "./Panel";
 import { Section } from "./Section";
 
@@ -21,7 +21,6 @@ export function IndexList() {
   const [open, setOpen] = useState<string[]>([]);
   const [multi, setMulti] = useState(false);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
-  const allOpen = open.length === rows.length;
 
   // Warm the award photos once the page is idle so their reveal never starts on a blank frame.
   useEffect(() => {
@@ -53,26 +52,54 @@ export function IndexList() {
     window.history.replaceState(window.history.state, "", url);
   };
 
+  // Pending "Expand all" openings; any other toggle cancels them so no row opens late.
+  const cascade = useRef<number[]>([]);
+  // While cascading the toggle already reads "Collapse all", so a click mid-cascade collapses.
+  const [cascading, setCascading] = useState(false);
+  const allOpen = cascading || open.length === rows.length;
+  const stopCascade = useCallback(() => {
+    cascade.current.forEach((t) => window.clearTimeout(t));
+    cascade.current = [];
+    setCascading(false);
+  }, []);
+  useEffect(() => stopCascade, [stopCascade]);
+
   const toggle = useCallback(
     (slug: string) => {
+      stopCascade();
       const isOpen = open.includes(slug);
       const next = isOpen ? open.filter((s) => s !== slug) : multi ? [...open, slug] : [slug];
       setOpen(next);
       setHash(isOpen ? (next.at(-1) ?? null) : slug);
       if (!isOpen) window.setTimeout(() => scrollToRow(slug, !reduce, true), reduce ? 0 : 360);
     },
-    [open, multi, reduce],
+    [open, multi, reduce, stopCascade],
   );
 
   const toggleAll = () => {
+    stopCascade();
     if (allOpen) {
       setOpen([]);
       setMulti(false);
       setHash(null);
-    } else {
-      setOpen(rows.map((r) => r.slug));
-      setMulti(true);
+      return;
     }
+    setMulti(true);
+    if (reduce) {
+      setOpen(rows.map((r) => r.slug));
+      return;
+    }
+    // Open the closed rows one after another so each runs its own open choreography.
+    const closed = rows.filter((r) => !open.includes(r.slug));
+    setCascading(true);
+    closed.forEach((r, i) => {
+      const add = () => {
+        setOpen((prev) => (prev.includes(r.slug) ? prev : [...prev, r.slug]));
+        if (i === closed.length - 1) setCascading(false);
+      };
+      if (i === 0) add();
+      else cascade.current.push(window.setTimeout(add, i * CASCADE * 1000));
+    });
   };
 
   const onKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
@@ -160,11 +187,11 @@ function IndexRow({
           className="group grid w-full cursor-pointer grid-cols-[32px_minmax(0,1fr)_24px] items-baseline gap-x-3 gap-y-1 border-0 bg-transparent py-4 text-left font-sans text-foreground sm:grid-cols-[48px_minmax(0,1fr)_auto_24px] sm:gap-x-4"
         >
           <span
-            className={`text-[13px] font-normal transition-colors duration-[160ms] group-hover:text-brand ${open ? "text-brand" : "text-muted-foreground"}`}
+            className={`text-[13px] font-normal transition-colors duration-[160ms] group-hover:text-brand group-focus-visible:text-brand ${open ? "text-brand" : "text-muted-foreground"}`}
           >
             {row.number}
           </span>
-          <span className="font-display text-xl font-medium tracking-[-0.02em] transition-transform duration-[280ms] ease-out-expo group-hover:translate-x-1.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 sm:text-2xl">
+          <span className="font-display text-xl font-medium tracking-[-0.02em] transition-transform duration-[280ms] ease-out-expo group-hover:translate-x-1.5 group-focus-visible:translate-x-1.5 group-active:translate-x-1.5 motion-reduce:transition-none motion-reduce:translate-x-0! sm:text-2xl">
             {row.title}
           </span>
           <span
@@ -181,7 +208,8 @@ function IndexRow({
               stroke="currentColor"
               strokeWidth="2"
               strokeLinecap="round"
-              className={`transition-transform duration-[280ms] ease-out-expo motion-reduce:transition-none ${open ? "rotate-45" : "group-hover:rotate-45"}`}
+              // Closed: hover/focus turns the + a quarter (still a +). Open: 135° makes the ×, continuing the same spin.
+              className={`transition-transform duration-[280ms] ease-out-expo motion-reduce:transition-none ${open ? "rotate-135" : "group-hover:rotate-90 group-focus-visible:rotate-90"}`}
             >
               <path d="M12 5v14M5 12h14" />
             </svg>

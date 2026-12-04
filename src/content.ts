@@ -90,6 +90,7 @@ export const labels = {
   github: "GitHub",
   copyEmail: "Copy email",
   emailCopied: "Email copied",
+  copied: "Copied",
   resume: "Résumé",
   copyright: "© 2026 Israel Avendano Jr",
   backToTop: "Back to top",

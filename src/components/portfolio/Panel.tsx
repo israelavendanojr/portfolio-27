@@ -150,7 +150,7 @@ function PressCard({
       <motion.div
         data-motion
         {...(lift && { variants: v.pressLift })}
-        className={`h-full transition-[translate] ${CARD_PRESS_EASE} group-hover/press:translate-x-1.5 group-hover/press:translate-y-1.5 motion-reduce:group-hover/press:translate-x-0 motion-reduce:group-hover/press:translate-y-0`}
+        className={`h-full transition-[translate] ${CARD_PRESS_EASE} group-hover/press:translate-x-1.5 group-hover/press:translate-y-1.5 group-active/press:translate-x-1.5 group-active/press:translate-y-1.5 group-focus-within/press:translate-x-1.5 group-focus-within/press:translate-y-1.5 motion-reduce:translate-x-0! motion-reduce:translate-y-0!`}
       >
         {children}
       </motion.div>
@@ -215,7 +215,7 @@ function PublicationCard({ pub, v }: { pub: Publication; v: ReturnType<typeof pa
             strokeLinecap="round"
             strokeLinejoin="round"
             aria-hidden="true"
-            className="transition-transform duration-[280ms] ease-out-expo group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 motion-reduce:group-hover:translate-y-0 print:hidden"
+            className="transition-transform duration-[280ms] ease-out-expo group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-focus-visible:translate-x-0.5 group-focus-visible:-translate-y-0.5 motion-reduce:transition-none motion-reduce:translate-x-0! motion-reduce:translate-y-0! print:hidden"
           >
             <path d="M7 17 17 7M8 7h9v9" />
           </svg>
@@ -438,7 +438,7 @@ export function PanelContent({ row, reduce }: { row: Row; reduce: boolean }) {
                       className="pointer-events-none absolute inset-0 -z-10 rounded-full bg-foreground print:hidden"
                     />
                     <span
-                      className={`block rounded-full border border-foreground bg-background px-3 py-1.5 text-[13px] transition-[translate] ${CARD_PRESS_EASE} group-hover/press:-translate-x-0.75 group-hover/press:-translate-y-0.75 motion-reduce:group-hover/press:translate-x-0 motion-reduce:group-hover/press:translate-y-0`}
+                      className={`block rounded-full border border-foreground bg-background px-3 py-1.5 text-[13px] transition-[translate] ${CARD_PRESS_EASE} group-hover/press:-translate-x-0.75 group-hover/press:-translate-y-0.75 group-active/press:-translate-x-0.75 group-active/press:-translate-y-0.75 motion-reduce:translate-x-0! motion-reduce:translate-y-0!`}
                     >
                       {c}
                     </span>
