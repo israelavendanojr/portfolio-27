@@ -91,6 +91,7 @@ export const labels = {
   copyEmail: "Copy email",
   emailCopied: "Email copied",
   copied: "Copied",
+  clockPrefix: "Pacific time",
   resume: "Résumé",
   copyright: "© 2026 Israel Avendano Jr",
   backToTop: "Back to top",

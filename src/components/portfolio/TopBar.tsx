@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
-import { site } from "@/content";
-import { DUR, EASE } from "@/lib/motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { labels, site } from "@/content";
+import { DUR, EASE, exit } from "@/lib/motion";
 
 const fmt = () =>
   new Intl.DateTimeFormat("en-US", {
@@ -10,16 +10,43 @@ const fmt = () =>
     minute: "2-digit",
   }).format(new Date()) + " PT";
 
+/** One character of the clock. When it changes, the new character rises in through a mask as the old one leaves up. */
+function ClockChar({ char, reduce }: { char: string; reduce: boolean }) {
+  const glyph = char === " " ? "\u00A0" : char;
+  if (reduce) return <span className="inline-block">{glyph}</span>;
+  return (
+    <span className="relative inline-block overflow-hidden align-bottom">
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.span
+          key={char}
+          className="inline-block"
+          initial={{ y: "100%" }}
+          animate={{ y: 0, transition: { duration: DUR.ui, ease: EASE } }}
+          exit={{ y: "-100%", transition: { duration: exit(DUR.ui), ease: EASE } }}
+        >
+          {glyph}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  );
+}
+
 function Clock() {
+  const reduce = !!useReducedMotion();
   const [time, setTime] = useState("");
   useEffect(() => {
     setTime(fmt());
     const id = window.setInterval(() => setTime(fmt()), 10_000);
     return () => window.clearInterval(id);
   }, []);
+  const chars = [...time];
   return (
-    <span className="inline-block min-w-[8ch] text-right tabular-nums" aria-label={time ? `Pacific time ${time}` : undefined}>
-      {time || "\u00A0"}
+    <span className="inline-block min-w-[8ch] text-right tabular-nums">
+      {time ? <span className="sr-only">{`${labels.clockPrefix} ${time}`}</span> : null}
+      <span aria-hidden="true">
+        {/* Keyed by position from the right, so " PM PT" stays put and only the changed digits roll. */}
+        {time ? chars.map((c, i) => <ClockChar key={chars.length - i} char={c} reduce={reduce} />) : "\u00A0"}
+      </span>
     </span>
   );
 }

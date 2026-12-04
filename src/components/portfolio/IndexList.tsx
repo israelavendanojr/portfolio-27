@@ -170,7 +170,7 @@ function IndexRow({
     <motion.li
       data-motion
       id={row.slug}
-      className="print-avoid relative scroll-mt-6"
+      className="group/row print-avoid relative scroll-mt-6"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: reduce ? 0.2 : DUR.reveal, ease: EASE, delay }}
@@ -253,6 +253,15 @@ function IndexRow({
         initial={reduce ? { opacity: 0 } : { scaleX: 0 }}
         animate={reduce ? { opacity: 1 } : { scaleX: 1 }}
         transition={{ duration: reduce ? 0.2 : DUR.reveal, ease: EASE, delay }}
+      />
+      {/* State rule over the hairline: hover/keyboard focus draws an ink line from the left; open turns it brand. */}
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-x-0 bottom-0 h-px origin-left transition-[scale,background-color] duration-[280ms] ease-out-expo motion-reduce:transition-none print:hidden ${
+          open
+            ? "scale-x-100 bg-brand"
+            : "scale-x-0 bg-foreground group-hover/row:scale-x-100 group-has-[button:focus-visible]/row:scale-x-100"
+        }`}
       />
     </motion.li>
   );

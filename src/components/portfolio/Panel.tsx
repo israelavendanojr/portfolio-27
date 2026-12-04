@@ -331,7 +331,7 @@ function PhotoCard({ photo, v }: { photo: Photo; v: ReturnType<typeof panelVaria
         height={photo.height}
         loading="eager"
         decoding="sync"
-        className="block h-full w-full object-cover will-change-transform"
+        className="block h-full w-full object-cover transition-[scale] duration-500 ease-out-expo will-change-transform group-hover/press:scale-103 motion-reduce:scale-100!"
         style={{ objectPosition: photo.position ?? "center" }}
       />
       {/* Border sits above the image so the zooming image's own layer can never paint over it. */}
