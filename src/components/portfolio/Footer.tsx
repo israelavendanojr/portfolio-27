@@ -34,11 +34,10 @@ const linkBase =
 const linkCls = `${linkBase} underline underline-offset-4`;
 
 /** Small arrow that nudges along its direction when its link is hovered or focused. */
-const nudge = (dir: "up" | "down" | "right") =>
+const nudge = (dir: "up" | "right") =>
   `inline-block transition-transform duration-[280ms] ease-out-expo motion-reduce:transition-none motion-reduce:translate-x-0! motion-reduce:translate-y-0! ${
     {
       up: "group-hover:-translate-y-0.5 group-focus-visible:-translate-y-0.5",
-      down: "group-hover:translate-y-0.5 group-focus-visible:translate-y-0.5",
       right: "group-hover:translate-x-1 group-focus-visible:translate-x-1",
     }[dir]
   }`;
@@ -125,11 +124,8 @@ export function Footer() {
             <button type="button" onClick={copy} className={linkBase}>
               <CopyLabel copied={copied} reduce={reduce} />
             </button>
-            <a href={site.resume} download className={linkBase}>
-              <span className="underline underline-offset-4">{labels.resume}</span>
-              <span aria-hidden="true" className={nudge("down")}>
-                ↓
-              </span>
+            <a href={site.resume} target="_blank" rel="noopener noreferrer" className={linkCls}>
+              {labels.resume}
             </a>
           </div>
         </div>

@@ -71,7 +71,7 @@ export const site = {
   email: "israelavendanojr@gmail.com",
   linkedin: "https://linkedin.com/in/israelavendanojr",
   github: "https://github.com/israelavendanojr",
-  resume: "/resume.pdf",
+  resume: "https://drive.google.com/file/d/1OLJd1--KuEGbTXogjpD7M8BWAYhQD-VP/view?usp=sharing",
   jobTitle: "Software Engineer",
   worksFor: "EchoMark",
   alumniOf: "Western Washington University",
