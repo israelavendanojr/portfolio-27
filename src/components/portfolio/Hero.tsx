@@ -3,6 +3,7 @@ import { motion, useAnimate, useReducedMotion, useScroll, useTransform } from "f
 import { rows, site } from "@/content";
 import { DEPTH, DUR, EASE } from "@/lib/motion";
 import { HoverWords } from "./Panel";
+import { SocialLinks } from "./SocialLinks";
 
 /** Clips each name line for its rise; the extra bottom padding keeps descenders. */
 const mask = "-mb-[0.12em] block overflow-hidden pb-[0.12em]";
@@ -122,18 +123,22 @@ export function Hero() {
         className="flex flex-wrap items-end justify-between gap-6"
       >
         {/* Each word rises through its own mask, a beat after the one before: the name's line rise, word by word. */}
-        <p className="m-0 max-w-[520px] text-xl leading-[1.45] font-medium">
-          {taglineWords.map((word, i) => (
-            <Fragment key={i}>
-              <span className={wordMask}>
-                <motion.span data-motion className="inline-block" {...wordRise(i)}>
-                  {word}
-                </motion.span>
-              </span>
-              {i < taglineWords.length - 1 ? " " : null}
-            </Fragment>
-          ))}
-        </p>
+        {/* Hovering the tagline (or tabbing to an icon) reveals the link icons beneath it; see .tagline-links. */}
+        <div className="tagline-group relative">
+          <p className="m-0 max-w-[520px] text-xl leading-[1.45] font-medium">
+            {taglineWords.map((word, i) => (
+              <Fragment key={i}>
+                <span className={wordMask}>
+                  <motion.span data-motion className="inline-block" {...wordRise(i)}>
+                    {word}
+                  </motion.span>
+                </span>
+                {i < taglineWords.length - 1 ? " " : null}
+              </Fragment>
+            ))}
+          </p>
+          <SocialLinks className="tagline-links mt-3 -ml-1.5 [@media(hover:hover)]:m-0" />
+        </div>
         <motion.p
           data-motion
           initial={reduce ? { opacity: 0 } : { opacity: 0, y: 12 }}

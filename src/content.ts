@@ -63,7 +63,7 @@ export const site = {
   // Set to the published address (e.g. "https://israel.lovable.app") so share cards, canonical and sitemap use absolute URLs.
   siteUrl: "",
   title: "Israel Avendano Jr — Software Engineer",
-  topbarLeft: "Israel Avendano Jr — Portfolio ’26",
+  topbarLeft: "Israel Avendano Jr — Portfolio ’27",
   status: "Open to connect · Bellevue, WA",
   tagline: "Passionate about making interdisciplinary software that helps real people.",
   /** `slug` is the Index row the role line links to (it opens that row and borrows its logo). */
@@ -93,7 +93,9 @@ export const labels = {
   emailCopied: "Email copied",
   copied: "Copied",
   clockPrefix: "Pacific time",
-  resume: "Résumé",
+  resume: "Resume",
+  email: "Email",
+  links: "Links",
   copyright: "© 2026 Israel Avendano Jr",
   backToTop: "Back to top",
   doi: "DOI",
