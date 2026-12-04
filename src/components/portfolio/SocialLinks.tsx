@@ -10,13 +10,13 @@ const links: { href: string; label: string; Icon: LucideIcon; external: boolean 
 ];
 
 /** Icon-only links to the owner's profiles; each carries its name for screen readers and as a tooltip.
- * Each icon sits in its own mask and gets its index as `--i`, so a parent can stagger a reveal (see `.tagline-links`). */
+ * Each icon gets its index as `--i`, so a parent can stagger a reveal (see `.tagline-links`). */
 export function SocialLinks({ className = "" }: { className?: string }) {
   return (
     <nav aria-label={labels.links} className={`print:hidden ${className}`}>
       <ul className="m-0 flex list-none items-center gap-1 p-0">
         {links.map(({ href, label, Icon, external }, i) => (
-          <li key={label} className="overflow-hidden">
+          <li key={label}>
             <a
               href={href}
               aria-label={label}
