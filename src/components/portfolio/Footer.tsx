@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { labels, site, stack } from "@/content";
-import { DUR, EASE, SWEEP, exit } from "@/lib/motion";
+import { DUR, EASE, exit } from "@/lib/motion";
 import { HoverWords } from "./Panel";
 import { Section } from "./Section";
 
@@ -21,7 +21,7 @@ export function StackSection() {
     <motion.div data-motion {...reveal} className="mt-10">
       <Section id="stack" label={labels.stack} ruleOnView ruleDelay={0.1}>
         <p className="m-0 font-display text-xl leading-[1.4] tracking-[-0.01em] text-secondary-ink sm:text-2xl">
-          <HoverWords text={stack.join(" · ")} sweepAt={SWEEP.view} />
+          <HoverWords text={stack.join(" · ")} />
         </p>
       </Section>
     </motion.div>

@@ -1,8 +1,8 @@
 import { Fragment, useRef, type CSSProperties, type MouseEvent } from "react";
 import { motion, useAnimate, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { rows, site } from "@/content";
-import { DEPTH, DUR, EASE, SWEEP } from "@/lib/motion";
-import { useTouchHover, useTouchSweep } from "@/hooks/use-touch-hover";
+import { DEPTH, DUR, EASE } from "@/lib/motion";
+import { useTouchHover } from "@/hooks/use-touch-hover";
 import { HoverWords } from "./Panel";
 import { SocialLinks } from "./SocialLinks";
 
@@ -13,7 +13,7 @@ const mask = "-mb-[0.12em] block overflow-hidden pb-[0.12em]";
 const wordMask = "-mb-[0.12em] inline-block overflow-hidden pb-[0.12em] align-bottom";
 
 /** Hover feedback on each tagline word: a small grow from its centre that eases back on leave. On touch the same grow
- * comes from `data-grow` (styles.css), set by press-and-hold and the sweep. */
+ * comes from `data-grow` (styles.css), set by press-and-hold. */
 const wordGrow =
   "origin-center transition-[scale] duration-[280ms] ease-out-expo hover:scale-[1.035] motion-reduce:transition-none motion-reduce:hover:scale-100";
 
@@ -41,9 +41,6 @@ function growWord(tagline: HTMLElement | null, el: Element | null) {
     else delete w.dataset["grow"];
   });
 }
-
-/** On touch, the ripple sweeps line one, then line two as line one's wave leaves it. */
-const SWEEP_LINE_TWO = SWEEP.at + site.nameLines[0].replace(/ /g, "").length * SWEEP.step;
 
 const roleLogo = rows.find((r) => r.slug === site.role.slug)?.logo;
 
@@ -85,20 +82,13 @@ export function Hero() {
       : { initial: { y: "100%" }, animate: { y: 0 }, transition: { duration: DUR.hero, ease: EASE, delay: 0.15 + i * 0.09 } };
   const [l1, l2] = site.nameLines;
 
-  // Touch: press-and-hold grows the word under the finger like the cursor does, and once the tagline has risen each
-  // word grows in turn, once.
+  // Touch: press-and-hold grows the word under the finger like the cursor does.
   const tagline = useRef<HTMLParagraphElement>(null);
-  const clearGrow = () => growWord(tagline.current, null);
-  const { handlers: taglineTouch, touching } = useTouchHover(tagline, (el) => growWord(tagline.current, el), clearGrow);
-  useTouchSweep(tagline, LINKS_DELAY, SWEEP.wordStep, (i) => {
-    const words = tagline.current?.querySelectorAll(".tagline-word");
-    if (!words || touching() || i >= words.length) {
-      if (!touching()) clearGrow();
-      return false;
-    }
-    growWord(tagline.current, words[i]!);
-    return true;
-  });
+  const taglineTouch = useTouchHover(
+    tagline,
+    (el) => growWord(tagline.current, el),
+    () => growWord(tagline.current, null),
+  );
 
   // Scroll depth: as the hero scrolls away, the name drifts up a little faster than the page (line one more than
   // line two) and fades slightly, so it recedes instead of sliding off flat. Progress runs 0 → 1 while the hero
@@ -127,12 +117,12 @@ export function Hero() {
         {/* Each mask also carries the scroll depth: line one drifts up faster than line two as the hero leaves. */}
         <motion.span data-motion className={mask} style={reduce ? {} : { y: drift1 }}>
           <motion.span data-motion className="block" {...line(0)}>
-            <HoverWords text={l1} by="letter" sweepAt={SWEEP.at} />
+            <HoverWords text={l1} by="letter" />
           </motion.span>
         </motion.span>
         <motion.span data-motion className={mask} style={reduce ? {} : { y: drift2 }}>
           <motion.span data-motion className="block" {...line(1)}>
-            <HoverWords text={l2} by="letter" sweepAt={SWEEP_LINE_TWO} />
+            <HoverWords text={l2} by="letter" />
             <motion.span
               data-motion
               className="inline-block origin-bottom text-brand"

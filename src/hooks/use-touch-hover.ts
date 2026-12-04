@@ -38,8 +38,7 @@ function release() {
  * as it moves, and `clear` runs when the finger leaves this root or lifts (the mouse leaving). A finger that travels
  * more than HOLD.slop before HOLD.after is a scroll: the effect clears and the page scrolls as usual. Once held, the
  * page stops scrolling so the finger can roam in any direction, across every touch-hover root. A touch pointer stays
- * captured by the element it landed on, so targets are found by position. Returns the pointer handlers for the root
- * and whether a finger is down anywhere (sweeps stop for it). */
+ * captured by the element it landed on, so targets are found by position. Returns the pointer handlers for the root. */
 export function useTouchHover(
   ref: RefObject<HTMLElement | null>,
   at: (el: Element | null) => void,
@@ -92,40 +91,5 @@ export function useTouchHover(
       if (finger?.id === e.pointerId) release();
     },
   };
-  return { handlers, touching: () => finger !== null };
-}
-
-/** On touch-only devices (which never see the hover), plays an effect once: when `ref` is mostly in view, waits
- * `delay` seconds, then calls `run(0)`, `run(1)`, … every `step` seconds until `run` returns false. */
-export function useTouchSweep(
-  ref: RefObject<HTMLElement | null>,
-  delay: number | undefined,
-  step: number,
-  run: (i: number) => boolean,
-) {
-  const runRef = useRef(run);
-  runRef.current = run;
-  useEffect(() => {
-    const root = ref.current;
-    if (delay === undefined || !root) return;
-    if (!window.matchMedia("(hover: none) and (prefers-reduced-motion: no-preference)").matches) return;
-    let timer = 0;
-    let i = 0;
-    const tick = () => {
-      if (runRef.current(i++)) timer = window.setTimeout(tick, step * 1000);
-    };
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry?.isIntersecting) return;
-        io.disconnect();
-        timer = window.setTimeout(tick, delay * 1000);
-      },
-      { threshold: 0.6 },
-    );
-    io.observe(root);
-    return () => {
-      io.disconnect();
-      window.clearTimeout(timer);
-    };
-  }, [ref, delay, step]);
+  return handlers;
 }
