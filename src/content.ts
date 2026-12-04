@@ -96,7 +96,7 @@ export const labels = {
   resume: "Resume",
   email: "Email",
   links: "Links",
-  copyright: "© 2026 Israel Avendano Jr",
+  copyright: "© 2027 Israel Avendano Jr",
   backToTop: "Back to top",
   doi: "DOI",
   notFoundTitle: "Not in the index.",
