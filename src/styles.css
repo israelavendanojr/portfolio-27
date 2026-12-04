@@ -156,6 +156,10 @@
   .wave-word[data-lift="0"] { translate: 0 -4px; transition-duration: 260ms; }
   .wave-word[data-lift="1"] { translate: 0 -2px; transition-duration: 300ms; }
   .wave-word[data-lift="2"] { translate: 0 -0.75px; transition-duration: 340ms; }
+  /* Letter ripple for display type (the hero name): em lifts scale with the font size. */
+  .wave-word.wave-letter[data-lift="0"] { translate: 0 -0.045em; }
+  .wave-word.wave-letter[data-lift="1"] { translate: 0 -0.022em; }
+  .wave-word.wave-letter[data-lift="2"] { translate: 0 -0.008em; }
 }
 
 @media print {

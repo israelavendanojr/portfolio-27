@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type PointerEvent } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { motion, type Variants } from "framer-motion";
 import type { Photo, Publication, Row } from "@/content";
 import { labels } from "@/content";
@@ -348,12 +348,64 @@ function PhotoCard({ photo, v }: { photo: Photo; v: ReturnType<typeof panelVaria
 /** How many words either side of the hovered one join the ripple. */
 const WAVE_REACH = 2;
 
-/** Splits a line into words that ripple on hover (lift heights in `.wave-word`, styles.css).
- * On hover, words within WAVE_REACH get `data-lift` = distance, but only if they sit on the same
- * visual line, so the ripple never jumps a line break. Spaces stay plain text so wrapping and selection are unchanged. */
-export function HoverWords({ text }: { text: string }) {
+/** Layout effect in the browser, plain effect on the server (where there is no layout to measure). */
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+/** Splitting text into one inline-block per letter drops the font's kerning pairs (e.g. "Av" opens up).
+ * Puts them back: lays the same text out invisibly as one run, and gives each letter a margin-left (in em, so it
+ * scales with the font) equal to how far its gap from the previous letter drifted. Letters that wrapped onto a new
+ * line are skipped. */
+function restoreKerning(root: HTMLElement) {
+  const letters = Array.from(root.querySelectorAll<HTMLElement>(".wave-letter"));
+  if (letters.length < 2) return;
+  letters.forEach((l) => (l.style.marginLeft = ""));
+  const text = root.textContent ?? "";
+  const probe = document.createElement("span");
+  probe.setAttribute("aria-hidden", "true");
+  probe.style.cssText = "position:absolute;left:0;top:0;visibility:hidden;white-space:pre;pointer-events:none";
+  probe.textContent = text;
+  root.appendChild(probe);
+  const node = probe.firstChild;
+  const range = document.createRange();
+  const plainX: number[] = [];
+  if (node) {
+    for (let i = 0; i < text.length; i++) {
+      if (text[i] === " ") continue;
+      range.setStart(node, i);
+      range.setEnd(node, i + 1);
+      plainX.push(range.getBoundingClientRect().left);
+    }
+  }
+  probe.remove();
+  if (plainX.length !== letters.length) return;
+  const splitX = letters.map((l) => l.getBoundingClientRect().left);
+  const fontSize = parseFloat(getComputedStyle(root).fontSize) || 16;
+  letters.forEach((l, i) => {
+    if (i === 0 || l.offsetTop !== letters[i - 1]!.offsetTop) return;
+    const drift = plainX[i]! - plainX[i - 1]! - (splitX[i]! - splitX[i - 1]!);
+    if (Math.abs(drift) > 0.05) l.style.marginLeft = `${(drift / fontSize).toFixed(4)}em`;
+  });
+}
+
+/** Splits a line into words (or letters) that ripple on hover (lift heights in `.wave-word`, styles.css).
+ * On hover, pieces within WAVE_REACH get `data-lift` = distance, but only if they sit on the same
+ * visual line, so the ripple never jumps a line break. Spaces stay plain text so wrapping and selection are unchanged.
+ * `by="letter"` adds `.wave-letter`, whose lifts are in em so they scale with display type. */
+export function HoverWords({ text, by = "word" }: { text: string; by?: "word" | "letter" }) {
   const words = text.split(" ");
   const ref = useRef<HTMLSpanElement>(null);
+
+  // Letter mode: restore kerning now, and again once web fonts finish loading (metrics change).
+  useIsoLayoutEffect(() => {
+    if (by !== "letter" || !ref.current) return;
+    const root = ref.current;
+    restoreKerning(root);
+    let live = true;
+    void document.fonts?.ready.then(() => live && restoreKerning(root));
+    return () => {
+      live = false;
+    };
+  }, [by, text]);
 
   const clear = () => {
     ref.current?.querySelectorAll<HTMLElement>("[data-lift]").forEach((el) => delete el.dataset["lift"]);
@@ -377,7 +429,18 @@ export function HoverWords({ text }: { text: string }) {
     <span ref={ref} onPointerOver={onPointerOver} onPointerLeave={clear}>
       {words.map((word, i) => (
         <Fragment key={i}>
-          <span className="wave-word">{word}</span>
+          {by === "letter" ? (
+            // Letters of one word stay in a nowrap group so the word never breaks mid-way.
+            <span className="whitespace-nowrap">
+              {[...word].map((ch, j) => (
+                <span key={j} className="wave-word wave-letter">
+                  {ch}
+                </span>
+              ))}
+            </span>
+          ) : (
+            <span className="wave-word">{word}</span>
+          )}
           {i < words.length - 1 ? " " : null}
         </Fragment>
       ))}

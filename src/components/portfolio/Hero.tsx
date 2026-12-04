@@ -1,7 +1,11 @@
-import type { MouseEvent } from "react";
-import { motion, useAnimate, useReducedMotion } from "framer-motion";
+import { useRef, type MouseEvent } from "react";
+import { motion, useAnimate, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { rows, site } from "@/content";
-import { DUR, EASE } from "@/lib/motion";
+import { DEPTH, DUR, EASE } from "@/lib/motion";
+import { HoverWords } from "./Panel";
+
+/** Clips each name line for its rise; the extra bottom padding keeps descenders. */
+const mask = "-mb-[0.12em] block overflow-hidden pb-[0.12em]";
 
 /** The role line fades in at 0.88s; its "@" pops in just after, echoing the name's dot. */
 const ROLE_AT_DELAY = 1.12;
@@ -41,17 +45,30 @@ export function Hero() {
       ? { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: 0.2 } }
       : { initial: { y: "100%" }, animate: { y: 0 }, transition: { duration: DUR.hero, ease: EASE, delay: 0.15 + i * 0.09 } };
   const [l1, l2] = site.nameLines;
+
+  // Scroll depth: as the hero scrolls away, the name drifts up a little faster than the page (line one more than
+  // line two) and fades slightly, so it recedes instead of sliding off flat. Progress runs 0 → 1 while the hero
+  // travels from the top of the viewport to fully above it.
+  const hero = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: hero, offset: ["start start", "end start"] });
+  const drift1 = useTransform(scrollYProgress, [0, 1], ["0em", `-${DEPTH.drift}em`]);
+  const drift2 = useTransform(scrollYProgress, [0, 1], ["0em", `-${DEPTH.drift * 0.55}em`]);
+  const fade = useTransform(scrollYProgress, [0, 1], [1, DEPTH.fadeTo]);
   return (
-    <section aria-label="Introduction" className="flex flex-col gap-8 pt-14 pb-10">
-      <h1 className="m-0 font-display text-[clamp(64px,13vw,184px)] leading-[0.86] font-semibold tracking-[-0.055em]">
-        <span className="-mb-[0.12em] block overflow-hidden pb-[0.12em]">
+    <section ref={hero} aria-label="Introduction" className="flex flex-col gap-8 pt-14 pb-10">
+      <motion.h1
+        data-motion
+        style={reduce ? {} : { opacity: fade }}
+        className="m-0 font-display text-[clamp(64px,13vw,184px)] leading-[0.86] font-semibold tracking-[-0.055em]">
+        {/* Each mask also carries the scroll depth: line one drifts up faster than line two as the hero leaves. */}
+        <motion.span data-motion className={mask} style={reduce ? {} : { y: drift1 }}>
           <motion.span data-motion className="block" {...line(0)}>
-            {l1}
+            <HoverWords text={l1} by="letter" />
           </motion.span>
-        </span>
-        <span className="-mb-[0.12em] block overflow-hidden pb-[0.12em]">
+        </motion.span>
+        <motion.span data-motion className={mask} style={reduce ? {} : { y: drift2 }}>
           <motion.span data-motion className="block" {...line(1)}>
-            {l2}
+            <HoverWords text={l2} by="letter" />
             <motion.span
               data-motion
               className="inline-block origin-bottom text-brand"
@@ -70,8 +87,8 @@ export function Hero() {
               </span>
             </motion.span>
           </motion.span>
-        </span>
-      </h1>
+        </motion.span>
+      </motion.h1>
       <motion.div
         data-motion
         initial={reduce ? { opacity: 0 } : { opacity: 0, y: 12 }}
