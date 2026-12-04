@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState, type PointerEvent } from "react";
 import { motion, type Variants } from "framer-motion";
 import type { Photo, Publication, Row } from "@/content";
 import { labels } from "@/content";
@@ -338,6 +338,46 @@ function PhotoCard({ photo, v }: { photo: Photo; v: ReturnType<typeof panelVaria
   );
 }
 
+/** How many words either side of the hovered one join the ripple. */
+const WAVE_REACH = 2;
+
+/** Splits a line into words that ripple on hover (lift heights in `.wave-word`, styles.css).
+ * On hover, words within WAVE_REACH get `data-lift` = distance, but only if they sit on the same
+ * visual line, so the ripple never jumps a line break. Spaces stay plain text so wrapping and selection are unchanged. */
+function HoverWords({ text }: { text: string }) {
+  const words = text.split(" ");
+  const ref = useRef<HTMLSpanElement>(null);
+
+  const clear = () => {
+    ref.current?.querySelectorAll<HTMLElement>("[data-lift]").forEach((el) => delete el.dataset["lift"]);
+  };
+
+  const onPointerOver = (e: PointerEvent<HTMLSpanElement>) => {
+    if (e.pointerType !== "mouse") return;
+    const target = (e.target as HTMLElement).closest<HTMLElement>(".wave-word");
+    const root = ref.current;
+    if (!target || !root) return;
+    const els = Array.from(root.querySelectorAll<HTMLElement>(".wave-word"));
+    const at = els.indexOf(target);
+    els.forEach((el, i) => {
+      const d = Math.abs(i - at);
+      if (d <= WAVE_REACH && el.offsetTop === target.offsetTop) el.dataset["lift"] = String(d);
+      else delete el.dataset["lift"];
+    });
+  };
+
+  return (
+    <span ref={ref} onPointerOver={onPointerOver} onPointerLeave={clear}>
+      {words.map((word, i) => (
+        <Fragment key={i}>
+          <span className="wave-word">{word}</span>
+          {i < words.length - 1 ? " " : null}
+        </Fragment>
+      ))}
+    </span>
+  );
+}
+
 export function PanelContent({ row, reduce }: { row: Row; reduce: boolean }) {
   const v = panelVariants(reduce);
   return (
@@ -352,7 +392,7 @@ export function PanelContent({ row, reduce }: { row: Row; reduce: boolean }) {
         variants={v.item}
         className="m-0 max-w-[720px] font-display text-[22px] leading-[1.3] tracking-[-0.015em] sm:text-[26px]"
       >
-        {row.summary}
+        <HoverWords text={row.summary} />
       </motion.p>
       {row.photo && row.tiles ? (
         <motion.div variants={v.pair} className="flex flex-col gap-6 md:flex-row md:items-stretch">
