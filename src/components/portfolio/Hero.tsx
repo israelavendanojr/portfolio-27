@@ -11,6 +11,10 @@ const mask = "-mb-[0.12em] block overflow-hidden pb-[0.12em]";
 /** Clips each tagline word for its rise; the bottom padding keeps descenders (the negative margin cancels it in layout). */
 const wordMask = "-mb-[0.12em] inline-block overflow-hidden pb-[0.12em] align-bottom";
 
+/** Hover feedback on each tagline word: a small grow from its centre that eases back on leave. */
+const wordGrow =
+  "origin-center transition-[scale] duration-[280ms] ease-out-expo hover:scale-[1.035] motion-reduce:transition-none motion-reduce:hover:scale-100";
+
 /** Tagline words start rising just after the name's dot lands (0.78s), one every 30ms. */
 const TAGLINE_DELAY = 0.82;
 const TAGLINE_STAGGER = 0.03;
@@ -128,10 +132,12 @@ export function Hero() {
         {/* Each word rises through its own mask, a beat after the one before: the name's line rise, word by word. */}
         {/* The link icons drop in under the tagline once it has risen; hovering the text tucks them away. See .tagline-links. */}
         <div className="relative" style={{ "--links-delay": `${LINKS_DELAY}s` } as CSSProperties}>
+          {/* Hover feedback: the word under the cursor grows a touch from its centre and settles back. The mask scales
+              (not the word inside it), so the grow is never clipped. */}
           <p className="tagline-text m-0 max-w-[520px] text-xl leading-[1.45] font-medium">
             {taglineWords.map((word, i) => (
               <Fragment key={i}>
-                <span className={wordMask}>
+                <span className={`${wordMask} ${wordGrow}`}>
                   <motion.span data-motion className="inline-block" {...wordRise(i)}>
                     {word}
                   </motion.span>
