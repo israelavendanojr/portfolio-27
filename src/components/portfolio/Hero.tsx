@@ -1,7 +1,7 @@
 import { Fragment, useRef, type CSSProperties, type MouseEvent } from "react";
 import { motion, useAnimate, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { rows, site } from "@/content";
-import { DEPTH, DUR, EASE } from "@/lib/motion";
+import { DEPTH, DUR, EASE, SWEEP } from "@/lib/motion";
 import { HoverWords } from "./Panel";
 import { SocialLinks } from "./SocialLinks";
 
@@ -29,6 +29,9 @@ const ROLE_AT_DELAY = 1.12;
 /** Shared by the "@" and the logo: both sit in one grid cell and roll vertically on hover (CSS translate). They travel 1.5em, a full line, so the hidden one clears the cell. */
 const slot =
   "col-start-1 row-start-1 block transition-[translate,opacity] duration-[280ms] ease-out-expo motion-reduce:translate-y-0! motion-reduce:transition-none";
+
+/** On touch, the ripple sweeps line one, then line two as line one's wave leaves it. */
+const SWEEP_LINE_TWO = SWEEP.at + site.nameLines[0].replace(/ /g, "").length * SWEEP.step;
 
 const roleLogo = rows.find((r) => r.slug === site.role.slug)?.logo;
 
@@ -97,12 +100,12 @@ export function Hero() {
         {/* Each mask also carries the scroll depth: line one drifts up faster than line two as the hero leaves. */}
         <motion.span data-motion className={mask} style={reduce ? {} : { y: drift1 }}>
           <motion.span data-motion className="block" {...line(0)}>
-            <HoverWords text={l1} by="letter" />
+            <HoverWords text={l1} by="letter" touch sweepAt={SWEEP.at} />
           </motion.span>
         </motion.span>
         <motion.span data-motion className={mask} style={reduce ? {} : { y: drift2 }}>
           <motion.span data-motion className="block" {...line(1)}>
-            <HoverWords text={l2} by="letter" />
+            <HoverWords text={l2} by="letter" touch sweepAt={SWEEP_LINE_TWO} />
             <motion.span
               data-motion
               className="inline-block origin-bottom text-brand"

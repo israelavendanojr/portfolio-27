@@ -7,3 +7,5 @@ export const exit = (d: number) => d * 0.6;
 export const DEPTH = { drift: 0.35, fadeTo: 0.55, lead: 14 } as const;
 /** Gap between rows when "Expand all" opens them one after another, in seconds. */
 export const CASCADE = 0.06;
+/** Touch-only ripple sweep across the hero name once it has risen: start time (s) and time per letter (s). */
+export const SWEEP = { at: 1.05, step: 0.04 } as const;

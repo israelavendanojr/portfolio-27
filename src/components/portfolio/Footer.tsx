@@ -30,15 +30,15 @@ export function StackSection() {
 
 /** Footer link base without the underline: links with an arrow or swapping label underline only their text span. */
 const linkBase =
-  "group inline-flex min-h-11 cursor-pointer items-center gap-1 border-0 bg-transparent p-0 font-sans text-sm text-background transition-colors duration-[160ms] hover:text-footer-label";
+  "group inline-flex min-h-11 cursor-pointer items-center gap-1 border-0 bg-transparent p-0 font-sans text-sm text-background transition-colors duration-[160ms] hover:text-footer-label active:text-footer-label";
 const linkCls = `${linkBase} underline underline-offset-4`;
 
-/** Small arrow that nudges along its direction when its link is hovered or focused. */
+/** Small arrow that nudges along its direction when its link is hovered, focused or pressed. */
 const nudge = (dir: "up" | "right") =>
   `inline-block transition-transform duration-[280ms] ease-out-expo motion-reduce:transition-none motion-reduce:translate-x-0! motion-reduce:translate-y-0! ${
     {
-      up: "group-hover:-translate-y-0.5 group-focus-visible:-translate-y-0.5",
-      right: "group-hover:translate-x-1 group-focus-visible:translate-x-1",
+      up: "group-hover:-translate-y-0.5 group-focus-visible:-translate-y-0.5 group-active:-translate-y-0.5",
+      right: "group-hover:translate-x-1 group-focus-visible:translate-x-1 group-active:translate-x-1",
     }[dir]
   }`;
 

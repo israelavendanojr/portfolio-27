@@ -2,7 +2,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, type PointerEve
 import { motion, type Variants } from "framer-motion";
 import type { Photo, Publication, Row } from "@/content";
 import { labels } from "@/content";
-import { DUR, EASE, exit } from "@/lib/motion";
+import { DUR, EASE, SWEEP, exit } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 /** Press timing for the cards and chips: 200ms on the site's EASE curve, so the press feels like a button click.
@@ -202,7 +202,7 @@ function PublicationCard({ pub, v }: { pub: Publication; v: ReturnType<typeof pa
           href={pub.href}
           target="_blank"
           rel="noopener noreferrer"
-          className="group -ml-1 inline-flex min-h-11 items-center gap-1.5 px-1 text-[15px] font-medium underline decoration-hairline underline-offset-4 transition-colors duration-[160ms] hover:decoration-foreground"
+          className="group -ml-1 inline-flex min-h-11 items-center gap-1.5 px-1 text-[15px] font-medium underline decoration-hairline underline-offset-4 transition-colors duration-[160ms] hover:decoration-foreground active:decoration-foreground"
         >
           {pub.linkLabel}
           <svg
@@ -215,7 +215,7 @@ function PublicationCard({ pub, v }: { pub: Publication; v: ReturnType<typeof pa
             strokeLinecap="round"
             strokeLinejoin="round"
             aria-hidden="true"
-            className="transition-transform duration-[280ms] ease-out-expo group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-focus-visible:translate-x-0.5 group-focus-visible:-translate-y-0.5 motion-reduce:transition-none motion-reduce:translate-x-0! motion-reduce:translate-y-0! print:hidden"
+            className="transition-transform duration-[280ms] ease-out-expo group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-focus-visible:translate-x-0.5 group-focus-visible:-translate-y-0.5 group-active:translate-x-0.5 group-active:-translate-y-0.5 motion-reduce:transition-none motion-reduce:translate-x-0! motion-reduce:translate-y-0! print:hidden"
           >
             <path d="M7 17 17 7M8 7h9v9" />
           </svg>
@@ -387,11 +387,39 @@ function restoreKerning(root: HTMLElement) {
   });
 }
 
+/** Lifts the pieces within WAVE_REACH of index `at` (which may sit past either end, for a sweep entering or leaving),
+ * setting `data-lift` = distance, but only on the same visual line as the nearest piece, so the ripple never jumps a
+ * line break. */
+function liftAround(root: HTMLElement, at: number) {
+  const els = Array.from(root.querySelectorAll<HTMLElement>(".wave-word"));
+  const anchor = els[Math.max(0, Math.min(els.length - 1, at))];
+  els.forEach((el, i) => {
+    const d = Math.abs(i - at);
+    if (anchor && d <= WAVE_REACH && el.offsetTop === anchor.offsetTop) el.dataset["lift"] = String(d);
+    else delete el.dataset["lift"];
+  });
+}
+
+function clearLifts(root: HTMLElement | null) {
+  root?.querySelectorAll<HTMLElement>("[data-lift]").forEach((el) => delete el.dataset["lift"]);
+}
+
 /** Splits a line into words (or letters) that ripple on hover (lift heights in `.wave-word`, styles.css).
- * On hover, pieces within WAVE_REACH get `data-lift` = distance, but only if they sit on the same
- * visual line, so the ripple never jumps a line break. Spaces stay plain text so wrapping and selection are unchanged.
- * `by="letter"` adds `.wave-letter`, whose lifts are in em so they scale with display type. */
-export function HoverWords({ text, by = "word" }: { text: string; by?: "word" | "letter" }) {
+ * Spaces stay plain text so wrapping and selection are unchanged.
+ * `by="letter"` adds `.wave-letter`, whose lifts are in em so they scale with display type.
+ * `touch` lets a finger dragging sideways across the text drive the ripple (vertical drags still scroll).
+ * `sweepAt` (seconds) runs one ripple across the text on touch-only devices, which never see the hover. */
+export function HoverWords({
+  text,
+  by = "word",
+  touch = false,
+  sweepAt,
+}: {
+  text: string;
+  by?: "word" | "letter";
+  touch?: boolean;
+  sweepAt?: number;
+}) {
   const words = text.split(" ");
   const ref = useRef<HTMLSpanElement>(null);
 
@@ -407,26 +435,50 @@ export function HoverWords({ text, by = "word" }: { text: string; by?: "word" | 
     };
   }, [by, text]);
 
-  const clear = () => {
-    ref.current?.querySelectorAll<HTMLElement>("[data-lift]").forEach((el) => delete el.dataset["lift"]);
+  // Touch sweep: the lift centre walks from just before the first piece to just past the last, one piece per step.
+  useEffect(() => {
+    const root = ref.current;
+    if (sweepAt === undefined || !root) return;
+    if (!window.matchMedia("(hover: none) and (prefers-reduced-motion: no-preference)").matches) return;
+    const last = root.querySelectorAll(".wave-word").length - 1 + WAVE_REACH;
+    let at = -WAVE_REACH;
+    const step = () => {
+      if (at > last) return clearLifts(root);
+      liftAround(root, at++);
+      timer = window.setTimeout(step, SWEEP.step * 1000);
+    };
+    let timer = window.setTimeout(step, sweepAt * 1000);
+    return () => window.clearTimeout(timer);
+  }, [sweepAt, text]);
+
+  const clear = () => clearLifts(ref.current);
+
+  /** Lifts around the piece `el` belongs to; clears when `el` is outside this text. */
+  const liftAt = (el: Element | null) => {
+    const root = ref.current;
+    const target = el?.closest<HTMLElement>(".wave-word");
+    if (!root) return;
+    if (!target || !root.contains(target)) return clear();
+    liftAround(root, Array.from(root.querySelectorAll(".wave-word")).indexOf(target));
   };
 
   const onPointerOver = (e: PointerEvent<HTMLSpanElement>) => {
-    if (e.pointerType !== "mouse") return;
-    const target = (e.target as HTMLElement).closest<HTMLElement>(".wave-word");
-    const root = ref.current;
-    if (!target || !root) return;
-    const els = Array.from(root.querySelectorAll<HTMLElement>(".wave-word"));
-    const at = els.indexOf(target);
-    els.forEach((el, i) => {
-      const d = Math.abs(i - at);
-      if (d <= WAVE_REACH && el.offsetTop === target.offsetTop) el.dataset["lift"] = String(d);
-      else delete el.dataset["lift"];
-    });
+    if (e.pointerType === "mouse") liftAt(e.target as Element);
   };
 
+  // A touch pointer stays captured by the piece it landed on, so find the piece under the finger by position.
+  const onFinger = (e: PointerEvent<HTMLSpanElement>) => {
+    if (e.pointerType !== "mouse") liftAt(document.elementFromPoint(e.clientX, e.clientY));
+  };
+  const onFingerUp = (e: PointerEvent<HTMLSpanElement>) => {
+    if (e.pointerType !== "mouse") clear();
+  };
+  const fingerHandlers = touch
+    ? { onPointerDown: onFinger, onPointerMove: onFinger, onPointerUp: onFingerUp, onPointerCancel: onFingerUp }
+    : {};
+
   return (
-    <span ref={ref} onPointerOver={onPointerOver} onPointerLeave={clear}>
+    <span ref={ref} className={touch ? "wave-touch" : undefined} onPointerOver={onPointerOver} onPointerLeave={clear} {...fingerHandlers}>
       {words.map((word, i) => (
         <Fragment key={i}>
           {by === "letter" ? (

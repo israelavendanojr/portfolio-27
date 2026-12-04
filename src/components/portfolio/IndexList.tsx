@@ -120,7 +120,7 @@ export function IndexList() {
           type="button"
           onClick={toggleAll}
           aria-controls={rows.map((r) => `panel-${r.slug}`).join(" ")}
-          className="-ml-1 inline-flex min-h-11 cursor-pointer items-center px-1 text-[13px] text-muted-foreground underline decoration-hairline underline-offset-4 transition-colors duration-[160ms] hover:text-foreground hover:decoration-foreground print:hidden"
+          className="-ml-1 inline-flex min-h-11 cursor-pointer items-center px-1 text-[13px] text-muted-foreground underline decoration-hairline underline-offset-4 transition-colors duration-[160ms] hover:text-foreground hover:decoration-foreground active:text-foreground active:decoration-foreground print:hidden"
         >
           {allOpen ? labels.collapseAll : labels.expandAll}
         </button>
@@ -187,7 +187,7 @@ function IndexRow({
           className="group grid w-full cursor-pointer grid-cols-[32px_minmax(0,1fr)_24px] items-baseline gap-x-3 gap-y-1 border-0 bg-transparent py-4 text-left font-sans text-foreground sm:grid-cols-[48px_minmax(0,1fr)_auto_24px] sm:gap-x-4"
         >
           <span
-            className={`text-[13px] font-normal transition-colors duration-[160ms] group-hover:text-brand group-focus-visible:text-brand ${open ? "text-brand" : "text-muted-foreground"}`}
+            className={`text-[13px] font-normal transition-colors duration-[160ms] group-hover:text-brand group-focus-visible:text-brand group-active:text-brand ${open ? "text-brand" : "text-muted-foreground"}`}
           >
             {row.number}
           </span>
@@ -195,7 +195,7 @@ function IndexRow({
             {row.title}
           </span>
           <span
-            className={`col-start-2 row-start-2 text-[13px] font-normal transition-colors duration-[280ms] group-hover:text-foreground sm:col-start-3 sm:row-start-1 ${open ? "text-foreground" : "text-muted-foreground"}`}
+            className={`col-start-2 row-start-2 text-[13px] font-normal transition-colors duration-[280ms] group-hover:text-foreground group-active:text-foreground sm:col-start-3 sm:row-start-1 ${open ? "text-foreground" : "text-muted-foreground"}`}
           >
             {row.date}
           </span>
@@ -208,8 +208,8 @@ function IndexRow({
               stroke="currentColor"
               strokeWidth="2"
               strokeLinecap="round"
-              // Closed: hover/focus turns the + a quarter (still a +). Open: 135° makes the ×, continuing the same spin.
-              className={`transition-transform duration-[280ms] ease-out-expo motion-reduce:transition-none ${open ? "rotate-135" : "group-hover:rotate-90 group-focus-visible:rotate-90"}`}
+              // Closed: hover/focus/press turns the + a quarter (still a +). Open: 135° makes the ×, continuing the same spin.
+              className={`transition-transform duration-[280ms] ease-out-expo motion-reduce:transition-none ${open ? "rotate-135" : "group-hover:rotate-90 group-focus-visible:rotate-90 group-active:rotate-90"}`}
             >
               <path d="M12 5v14M5 12h14" />
             </svg>
@@ -255,13 +255,13 @@ function IndexRow({
         animate={reduce ? { opacity: 1, scaleX: 1 } : { scaleX: 1 }}
         transition={{ duration: reduce ? 0.2 : DUR.reveal, ease: EASE, delay, ...(reduce ? { scaleX: { duration: 0 } } : {}) }}
       />
-      {/* State rule over the hairline: hover/keyboard focus draws an ink line from the left; open turns it brand. */}
+      {/* State rule over the hairline: hover/keyboard focus/press draws an ink line from the left; open turns it brand. */}
       <span
         aria-hidden="true"
         className={`pointer-events-none absolute inset-x-0 bottom-0 h-px origin-left transition-[scale,background-color] duration-[280ms] ease-out-expo motion-reduce:transition-none print:hidden ${
           open
             ? "scale-x-100 bg-brand"
-            : "scale-x-0 bg-foreground group-hover/row:scale-x-100 group-has-[button:focus-visible]/row:scale-x-100"
+            : "scale-x-0 bg-foreground group-hover/row:scale-x-100 group-has-[button:focus-visible]/row:scale-x-100 group-has-[button:active]/row:scale-x-100"
         }`}
       />
     </motion.li>

@@ -146,13 +146,16 @@
   .status-ring { animation: none; opacity: 0; }
 }
 
-/* Panel summary ripple: data-lift (set by HoverWords in Panel.tsx) is the distance from the hovered word.
- * Quick rise, slow settle, so sweeping the cursor leaves a wave trailing behind it. */
+/* Ripple: data-lift (set by HoverWords in Panel.tsx) is the distance from the hovered word (or the finger, or the
+ * touch sweep). Quick rise, slow settle, so sweeping the cursor leaves a wave trailing behind it. */
 .wave-word {
   display: inline-block;
   transition: translate 650ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+/* Finger-driven ripple: sideways drags stay with the text, vertical ones still scroll the page. Set on the pieces
+ * because touch-action does not apply to the inline wrapper. */
+.wave-touch .wave-word { touch-action: pan-y; }
+@media (prefers-reduced-motion: no-preference) {
   .wave-word[data-lift="0"] { translate: 0 -4px; transition-duration: 260ms; }
   .wave-word[data-lift="1"] { translate: 0 -2px; transition-duration: 300ms; }
   .wave-word[data-lift="2"] { translate: 0 -0.75px; transition-duration: 340ms; }

@@ -23,7 +23,7 @@ export function SocialLinks({ className = "" }: { className?: string }) {
               title={label}
               style={{ "--i": i } as CSSProperties}
               {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-              className="flex p-1.5 text-foreground opacity-60 transition-opacity duration-[280ms] ease-out-expo hover:opacity-100 focus-visible:opacity-100 motion-reduce:transition-none"
+              className="flex p-1.5 text-foreground opacity-60 transition-opacity duration-[280ms] ease-out-expo hover:opacity-100 focus-visible:opacity-100 active:opacity-100 motion-reduce:transition-none"
             >
               <Icon aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />
             </a>
