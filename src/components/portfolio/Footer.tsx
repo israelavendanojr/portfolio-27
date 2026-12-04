@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { labels, site, stack } from "@/content";
 import { DUR, EASE, exit } from "@/lib/motion";
+import { HoverWords } from "./Panel";
 import { Section } from "./Section";
 
 function useReveal() {
@@ -18,9 +19,9 @@ export function StackSection() {
   const reveal = useReveal();
   return (
     <motion.div data-motion {...reveal} className="mt-10">
-      <Section id="stack" label={labels.stack}>
+      <Section id="stack" label={labels.stack} ruleOnView ruleDelay={0.1}>
         <p className="m-0 font-display text-xl leading-[1.4] tracking-[-0.01em] text-secondary-ink sm:text-2xl">
-          {stack.join(" · ")}
+          <HoverWords text={stack.join(" · ")} />
         </p>
       </Section>
     </motion.div>

@@ -351,7 +351,7 @@ const WAVE_REACH = 2;
 /** Splits a line into words that ripple on hover (lift heights in `.wave-word`, styles.css).
  * On hover, words within WAVE_REACH get `data-lift` = distance, but only if they sit on the same
  * visual line, so the ripple never jumps a line break. Spaces stay plain text so wrapping and selection are unchanged. */
-function HoverWords({ text }: { text: string }) {
+export function HoverWords({ text }: { text: string }) {
   const words = text.split(" ");
   const ref = useRef<HTMLSpanElement>(null);
 
