@@ -23,7 +23,8 @@ export function Section({
   className?: string;
 }) {
   const reduce = useReducedMotion();
-  const drawn = reduce ? { opacity: 1 } : { scaleX: 1 };
+  // Reduced motion still snaps scaleX to 1: the server's first paint can carry the full-motion scaleX: 0.
+  const drawn = reduce ? { opacity: 1, scaleX: 1 } : { scaleX: 1 };
   return (
     <section aria-labelledby={`${id}-label`} className={`relative flex flex-wrap gap-x-12 gap-y-6 pt-5 ${className}`}>
       {ruleDelay === undefined && !ruleOnView ? (
@@ -35,7 +36,12 @@ export function Section({
           className="absolute inset-x-0 top-0 h-px origin-left bg-foreground"
           initial={reduce ? { opacity: 0 } : { scaleX: 0 }}
           {...(ruleOnView ? { whileInView: drawn, viewport: { once: true, amount: 0.3 } } : { animate: drawn })}
-          transition={{ duration: reduce ? 0.2 : DUR.hero, ease: EASE, delay: reduce ? 0 : (ruleDelay ?? 0) }}
+          transition={{
+            duration: reduce ? 0.2 : DUR.hero,
+            ease: EASE,
+            delay: reduce ? 0 : (ruleDelay ?? 0),
+            ...(reduce ? { scaleX: { duration: 0 } } : {}),
+          }}
         />
       )}
       <div className="flex flex-[1_1_200px] flex-col items-start gap-1">

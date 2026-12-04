@@ -251,8 +251,9 @@ function IndexRow({
         aria-hidden="true"
         className="absolute inset-x-0 bottom-0 h-px origin-left bg-hairline"
         initial={reduce ? { opacity: 0 } : { scaleX: 0 }}
-        animate={reduce ? { opacity: 1 } : { scaleX: 1 }}
-        transition={{ duration: reduce ? 0.2 : DUR.reveal, ease: EASE, delay }}
+        // Reduced motion still snaps scaleX to 1: the server's first paint can carry the full-motion scaleX: 0.
+        animate={reduce ? { opacity: 1, scaleX: 1 } : { scaleX: 1 }}
+        transition={{ duration: reduce ? 0.2 : DUR.reveal, ease: EASE, delay, ...(reduce ? { scaleX: { duration: 0 } } : {}) }}
       />
       {/* State rule over the hairline: hover/keyboard focus draws an ink line from the left; open turns it brand. */}
       <span

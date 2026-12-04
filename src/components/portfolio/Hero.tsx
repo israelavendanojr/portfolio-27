@@ -1,4 +1,4 @@
-import { useRef, type MouseEvent } from "react";
+import { Fragment, useRef, type MouseEvent } from "react";
 import { motion, useAnimate, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { rows, site } from "@/content";
 import { DEPTH, DUR, EASE } from "@/lib/motion";
@@ -6,6 +6,14 @@ import { HoverWords } from "./Panel";
 
 /** Clips each name line for its rise; the extra bottom padding keeps descenders. */
 const mask = "-mb-[0.12em] block overflow-hidden pb-[0.12em]";
+
+/** Clips each tagline word for its rise; the bottom padding keeps descenders (the negative margin cancels it in layout). */
+const wordMask = "-mb-[0.12em] inline-block overflow-hidden pb-[0.12em] align-bottom";
+
+/** Tagline words start rising just after the name's dot lands (0.78s), one every 30ms. */
+const TAGLINE_DELAY = 0.82;
+const TAGLINE_STAGGER = 0.03;
+const taglineWords = site.tagline.split(" ");
 
 /** The role line fades in at 0.88s; its "@" pops in just after, echoing the name's dot. */
 const ROLE_AT_DELAY = 1.12;
@@ -23,6 +31,14 @@ function openRole(e: MouseEvent<HTMLAnchorElement>) {
   window.history.replaceState(window.history.state, "", `#${site.role.slug}`);
   window.dispatchEvent(new HashChangeEvent("hashchange"));
 }
+
+/** Reduced motion: fade only. `y: 0` (instant) still matters: the server renders before the motion preference is
+ * known, so the first paint can carry the full-motion start position (pushed down inside its mask). */
+const reducedReveal = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1, y: 0 },
+  transition: { duration: 0.2, y: { duration: 0 } },
+};
 
 export function Hero() {
   const reduce = !!useReducedMotion();
@@ -42,7 +58,7 @@ export function Hero() {
   };
   const line = (i: number) =>
     reduce
-      ? { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: 0.2 } }
+      ? reducedReveal
       : { initial: { y: "100%" }, animate: { y: 0 }, transition: { duration: DUR.hero, ease: EASE, delay: 0.15 + i * 0.09 } };
   const [l1, l2] = site.nameLines;
 
@@ -54,12 +70,22 @@ export function Hero() {
   const drift1 = useTransform(scrollYProgress, [0, 1], ["0em", `-${DEPTH.drift}em`]);
   const drift2 = useTransform(scrollYProgress, [0, 1], ["0em", `-${DEPTH.drift * 0.55}em`]);
   const fade = useTransform(scrollYProgress, [0, 1], [1, DEPTH.fadeTo]);
+  const driftLead = useTransform(scrollYProgress, [0, 1], ["0px", `-${DEPTH.lead}px`]);
+
+  const wordRise = (i: number) =>
+    reduce
+      ? reducedReveal
+      : {
+          initial: { y: "110%" },
+          animate: { y: 0 },
+          transition: { duration: DUR.reveal, ease: EASE, delay: TAGLINE_DELAY + i * TAGLINE_STAGGER },
+        };
   return (
     <section ref={hero} aria-label="Introduction" className="flex flex-col gap-8 pt-14 pb-10">
       <motion.h1
         data-motion
         style={reduce ? {} : { opacity: fade }}
-        className="m-0 font-display text-[clamp(64px,13vw,184px)] leading-[0.86] font-semibold tracking-[-0.055em]">
+        className="m-0 font-display text-[clamp(40px,13vw,184px)] leading-[0.86] font-semibold tracking-[-0.055em]">
         {/* Each mask also carries the scroll depth: line one drifts up faster than line two as the hero leaves. */}
         <motion.span data-motion className={mask} style={reduce ? {} : { y: drift1 }}>
           <motion.span data-motion className="block" {...line(0)}>
@@ -89,15 +115,32 @@ export function Hero() {
           </motion.span>
         </motion.span>
       </motion.h1>
+      {/* The row drifts with the scroll depth too, less than the name, so the hero recedes in layers. */}
       <motion.div
         data-motion
-        initial={reduce ? { opacity: 0 } : { opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: reduce ? 0.2 : DUR.reveal, ease: EASE, delay: reduce ? 0 : 0.88 }}
+        style={reduce ? {} : { y: driftLead }}
         className="flex flex-wrap items-end justify-between gap-6"
       >
-        <p className="m-0 max-w-[520px] text-xl leading-[1.45] font-medium">{site.tagline}</p>
-        <p className="m-0 font-display text-[28px] font-medium tracking-[-0.02em]">
+        {/* Each word rises through its own mask, a beat after the one before: the name's line rise, word by word. */}
+        <p className="m-0 max-w-[520px] text-xl leading-[1.45] font-medium">
+          {taglineWords.map((word, i) => (
+            <Fragment key={i}>
+              <span className={wordMask}>
+                <motion.span data-motion className="inline-block" {...wordRise(i)}>
+                  {word}
+                </motion.span>
+              </span>
+              {i < taglineWords.length - 1 ? " " : null}
+            </Fragment>
+          ))}
+        </p>
+        <motion.p
+          data-motion
+          initial={reduce ? { opacity: 0 } : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduce ? 0.2 : DUR.reveal, ease: EASE, delay: reduce ? 0 : 0.88 }}
+          className="m-0 font-display text-[28px] font-medium tracking-[-0.02em]"
+        >
           {/* Links to the role's Index row. Hover/focus: the "@" rolls up out of its slot as the company logo rolls in,
               and a brand underline draws under the company name. */}
           <a href={`#${site.role.slug}`} onClick={openRole} className="group/role text-foreground no-underline">
@@ -133,7 +176,7 @@ export function Hero() {
               />
             </span>
           </a>
-        </p>
+        </motion.p>
       </motion.div>
     </section>
   );
